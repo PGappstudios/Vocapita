@@ -3,13 +3,14 @@ import SwiftData
 
 struct RecordingView: View {
     @ObservedObject var voiceRecorder: VoiceRecorderManager
-    let modelContext: ModelContext
+    @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State private var recordingTime: TimeInterval = 0
     @State private var timer: Timer?
     @State private var showingSavedAlert = false
     @State private var showingSocialMediaSelection = false
+    @State private var showingUsageLimitPaywall = false
     
     var body: some View {
         NavigationStack {
@@ -29,17 +30,15 @@ struct RecordingView: View {
                 .frame(minHeight: UIScreen.main.bounds.height - 200) // Ensure minimum height for centering
             }
             .background(
-                LinearGradient(
-                    gradient: Gradient(colors: [Color.blue.opacity(0.1), Color.purple.opacity(0.1)]),
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
+                appState.backgroundGradient
+                    .ignoresSafeArea()
             )
             .navigationTitle("Recording")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Done") {
+                        HapticManager.shared.lightImpact()
                         if voiceRecorder.isRecording {
                             stopRecording()
                         }
@@ -55,11 +54,33 @@ struct RecordingView: View {
             .sheet(isPresented: $showingSocialMediaSelection) {
                 SocialMediaSelectionView(transcribedText: voiceRecorder.transcription)
             }
+            .fullScreenCover(isPresented: $showingUsageLimitPaywall) {
+                HardPaywallView(
+                    onSubscribe: { customerInfo in
+                        appState.completeSubscription(customerInfo: customerInfo)
+                        showingUsageLimitPaywall = false
+                    },
+                    onExitApp: {
+                        appState.dismissPaywallAndExitApp()
+                    }
+                )
+                .environmentObject(appState)
+            }
+            .onChange(of: appState.showingPaywall) { _, newValue in
+                showingUsageLimitPaywall = newValue
+            }
             .onAppear {
-                setupAutoSave()
+                // Connect AppState to VoiceRecorderManager
+                voiceRecorder.appState = appState
+            }
+            .onDisappear {
+                // Cleanup timer when view disappears
+                timer?.invalidate()
+                timer = nil
             }
         }
     }
+    
     
     private var visualizerSection: some View {
         VStack(spacing: 20) {
@@ -96,7 +117,10 @@ struct RecordingView: View {
     }
     
     private var recordingButton: some View {
-        Button(action: toggleRecording) {
+        Button(action: {
+            HapticManager.shared.recording()
+            toggleRecording()
+        }) {
             ZStack {
                 // Glass background
                 Circle()
@@ -253,6 +277,7 @@ struct RecordingView: View {
             if !voiceRecorder.transcription.isEmpty && !voiceRecorder.isTranscribing {
                 // Primary action: Create Social Media Captions
                 Button(action: {
+                    HapticManager.shared.buttonTap()
                     showingSocialMediaSelection = true
                 }) {
                     HStack(spacing: 12) {
@@ -278,6 +303,7 @@ struct RecordingView: View {
                 // Secondary actions
                 HStack(spacing: 12) {
                     Button(action: {
+                        HapticManager.shared.copy()
                         UIPasteboard.general.string = voiceRecorder.transcription
                     }) {
                         HStack(spacing: 8) {
@@ -302,36 +328,20 @@ struct RecordingView: View {
                         .accessibilityHint("Copy the transcribed text to clipboard")
                     }
                     
-                    Button(action: saveRecording) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "square.and.arrow.down")
-                            Text("Save")
-                        }
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.blue)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 12)
-                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 20)
-                                .stroke(.linearGradient(
-                                    colors: [.white.opacity(0.3), .clear],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ))
-                        )
-                        .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
-                        .accessibilityLabel("Save recording")
-                        .accessibilityHint("Save the recording to your library")
-                    }
                 }
             }
         }
     }
     
     private func startRecording() {
+        // Stop any existing timer first
+        timer?.invalidate()
+        timer = nil
+        
         voiceRecorder.startRecording()
         recordingTime = 0
+        
+        // Create new timer with proper error handling
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
             recordingTime += 1
         }
@@ -339,47 +349,14 @@ struct RecordingView: View {
     
     private func stopRecording() {
         voiceRecorder.stopRecording()
+        
+        // Properly cleanup timer
         timer?.invalidate()
         timer = nil
+        
+        print("Recording stopped. Duration: \(formatTime(recordingTime))")
     }
     
-    private func saveRecording() {
-        let recording = VoiceRecording(
-            transcription: voiceRecorder.transcription,
-            duration: recordingTime
-        )
-        
-        modelContext.insert(recording)
-        
-        do {
-            try modelContext.save()
-            showingSavedAlert = true
-            
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                dismiss()
-            }
-        } catch {
-            print("Failed to save recording: \(error)")
-        }
-    }
-    
-    private func setupAutoSave() {
-        voiceRecorder.onTranscriptionComplete = { transcription, duration in
-            let recording = VoiceRecording(
-                transcription: transcription,
-                duration: duration
-            )
-            
-            modelContext.insert(recording)
-            
-            do {
-                try modelContext.save()
-                showingSavedAlert = true
-            } catch {
-                print("Failed to auto-save recording: \(error)")
-            }
-        }
-    }
     
     
     private func formatTime(_ time: TimeInterval) -> String {

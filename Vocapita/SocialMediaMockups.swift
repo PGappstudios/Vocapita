@@ -107,8 +107,15 @@ struct InstagramPostMockup: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
         }
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(.linearGradient(
+                    colors: [.white.opacity(0.3), .clear],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ))
+        )
         .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
     }
 }
@@ -197,8 +204,15 @@ struct LinkedInPostMockup: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
         }
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(.linearGradient(
+                    colors: [.white.opacity(0.3), .clear],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ))
+        )
         .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
     }
 }
@@ -338,8 +352,15 @@ struct TwitterPostMockup: View {
             }
             .padding(16)
         }
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(.linearGradient(
+                    colors: [.white.opacity(0.3), .clear],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ))
+        )
         .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
     }
 }
@@ -463,7 +484,7 @@ struct SocialMediaComparisonView: View {
 }
 
 struct PlatformShowcaseView: View {
-    let platforms: [SocialMediaPlatform] = [.instagram, .linkedin, .tiktok, .twitter, .facebook, .discord]
+    let platforms: [SocialMediaPlatform] = [.instagram, .linkedin, .tiktok, .twitter, .facebook, .reddit]
     @State private var animateIcons = false
     
     var body: some View {
@@ -662,8 +683,15 @@ struct CompactInstagramPost: View {
             .padding(.bottom, 6)
         }
         .frame(width: 140, height: 160)
-        .background(Color(.systemBackground))
-        .cornerRadius(8)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(.linearGradient(
+                    colors: [.white.opacity(0.3), .clear],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ))
+        )
         .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
     }
 }

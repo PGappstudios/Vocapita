@@ -12,7 +12,7 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
     case email = "email"
     case iosMessages = "iosMessages"
     case microsoftTeams = "microsoftTeams"
-    case discord = "discord"
+    case reddit = "reddit"
     case whatsapp = "whatsapp"
     
     var id: String { rawValue }
@@ -29,7 +29,7 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .email: return "Email"
         case .iosMessages: return "Messages"
         case .microsoftTeams: return "Microsoft Teams"
-        case .discord: return "Discord"
+        case .reddit: return "Reddit"
         case .whatsapp: return "WhatsApp"
         }
     }
@@ -46,7 +46,7 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .email: return "email-icon"
         case .iosMessages: return "messages-icon"
         case .microsoftTeams: return "teams-icon"
-        case .discord: return "discord-icon"
+        case .reddit: return "reddit-icon"
         case .whatsapp: return "whatsapp-icon"
         }
     }
@@ -63,7 +63,7 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .email: return Color(red: 0.0, green: 0.48, blue: 0.80)
         case .iosMessages: return Color(red: 0.0, green: 0.78, blue: 0.25)
         case .microsoftTeams: return Color(red: 0.38, green: 0.36, blue: 0.80)
-        case .discord: return Color(red: 0.35, green: 0.4, blue: 0.98)
+        case .reddit: return Color(red: 1.0, green: 0.27, blue: 0.0)
         case .whatsapp: return Color(red: 0.15, green: 0.68, blue: 0.38)
         }
     }
@@ -80,7 +80,7 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .email: return 10000
         case .iosMessages: return 1000
         case .microsoftTeams: return 4000
-        case .discord: return 2000
+        case .reddit: return 40000
         case .whatsapp: return 4096
         }
     }
@@ -97,7 +97,7 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .email: return 0
         case .iosMessages: return 0
         case .microsoftTeams: return 0
-        case .discord: return 0
+        case .reddit: return 0
         case .whatsapp: return 0
         }
     }
@@ -114,7 +114,7 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .email: return "professional and clear"
         case .iosMessages: return "casual and friendly"
         case .microsoftTeams: return "professional and collaborative"
-        case .discord: return "casual gaming and community-focused"
+        case .reddit: return "community-driven and discussion-focused"
         case .whatsapp: return "casual and personal messaging"
         }
     }
@@ -131,8 +131,8 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .email: return "mailto:"
         case .iosMessages: return "sms:"
         case .microsoftTeams: return "msteams://compose"
-        case .discord: return "discord://open"
-        case .whatsapp: return "whatsapp://send"
+        case .reddit: return "reddit://"
+        case .whatsapp: return "whatsapp://"
         }
     }
     
@@ -148,8 +148,8 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .email: return "https://mail.google.com/mail/u/0/#inbox?compose=new"
         case .iosMessages: return "https://messages.apple.com"
         case .microsoftTeams: return "https://teams.microsoft.com"
-        case .discord: return "https://discord.com/channels/@me"
-        case .whatsapp: return "https://web.whatsapp.com"
+        case .reddit: return "https://www.reddit.com/submit"
+        case .whatsapp: return "https://wa.me"
         }
     }
     
@@ -165,7 +165,7 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .email: return "Professional communication"
         case .iosMessages: return "Text messaging"
         case .microsoftTeams: return "Business communication"
-        case .discord: return "Gaming & community chat"
+        case .reddit: return "Community discussions"
         case .whatsapp: return "Personal messaging"
         }
     }
@@ -260,13 +260,13 @@ struct CaptionStyle {
                 hashtagCount: platform.recommendedHashtags,
                 specialInstructions: "Professional team communication. Use @mentions for specific team members. Focus on clarity and actionable items."
             )
-        case .discord:
+        case .reddit:
             return CaptionStyle(
                 platform: platform,
-                tone: "casual gaming and community-focused",
+                tone: "community-driven and discussion-focused",
                 characterLimit: platform.characterLimit,
                 hashtagCount: platform.recommendedHashtags,
-                specialInstructions: "Use gaming terminology and community language. Include emojis and casual tone. Perfect for server announcements or community engagement."
+                specialInstructions: "Focus on engaging discussion starters. Use Reddit-style language and be authentic. Perfect for community posts and thoughtful discussions."
             )
         case .whatsapp:
             return CaptionStyle(

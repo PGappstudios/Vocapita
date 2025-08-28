@@ -6,10 +6,22 @@ class ChatGPTService {
     private init() {}
     
     func transcribeAudio(from audioURL: URL) async throws -> String {
+        print("Starting transcription with OpenAI Whisper API")
+        print("Audio file URL: \(audioURL)")
+        
+        // Verify API key exists
+        let apiKey = Config.chatGPTAPIKey
+        guard !apiKey.isEmpty && apiKey != "your_api_key_here" else {
+            print("API key is not configured properly")
+            throw ChatGPTError.apiError(401, "OpenAI API key is not configured. Please set your API key in Config.swift or environment variables.")
+        }
+        
+        print("Using API key: \(apiKey.prefix(10))...")
+        
         let url = URL(string: Config.openAIBaseURL + Config.whisperEndpoint)!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.setValue("Bearer \(Config.chatGPTAPIKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         
         // Create multipart form data
         let boundary = UUID().uuidString
@@ -21,11 +33,17 @@ class ChatGPTService {
         )
         request.httpBody = httpBody
         
+        print("Request URL: \(url)")
+        print("Request body size: \(httpBody.count) bytes")
+        
         let (data, response) = try await URLSession.shared.data(for: request)
         
         guard let httpResponse = response as? HTTPURLResponse else {
+            print("Invalid response type")
             throw ChatGPTError.invalidResponse
         }
+        
+        print("HTTP Status Code: \(httpResponse.statusCode)")
         
         guard httpResponse.statusCode == 200 else {
             let errorMessage = String(data: data, encoding: .utf8) ?? "Unknown error"
@@ -33,11 +51,20 @@ class ChatGPTService {
             throw ChatGPTError.apiError(httpResponse.statusCode, errorMessage)
         }
         
-        let transcriptionResponse = try JSONDecoder().decode(TranscriptionResponse.self, from: data)
-        return transcriptionResponse.text
+        do {
+            let transcriptionResponse = try JSONDecoder().decode(TranscriptionResponse.self, from: data)
+            print("Transcription completed successfully")
+            return transcriptionResponse.text
+        } catch {
+            print("Failed to decode transcription response: \(error)")
+            let responseString = String(data: data, encoding: .utf8) ?? "Unable to decode response"
+            print("Raw response: \(responseString)")
+            throw ChatGPTError.invalidResponse
+        }
     }
     
     private func createMultipartBody(audioURL: URL, boundary: String) throws -> Data {
+        print("Creating multipart body for audio file")
         var body = Data()
         
         // Add audio file
@@ -45,8 +72,15 @@ class ChatGPTService {
         body.append("Content-Disposition: form-data; name=\"file\"; filename=\"audio.m4a\"\r\n".data(using: .utf8)!)
         body.append("Content-Type: audio/m4a\r\n\r\n".data(using: .utf8)!)
         
-        let audioData = try Data(contentsOf: audioURL)
-        body.append(audioData)
+        do {
+            let audioData = try Data(contentsOf: audioURL)
+            print("Audio data loaded: \(audioData.count) bytes")
+            body.append(audioData)
+        } catch {
+            print("Failed to load audio data: \(error)")
+            throw ChatGPTError.noAudioData
+        }
+        
         body.append("\r\n".data(using: .utf8)!)
         
         // Add model parameter
@@ -65,6 +99,7 @@ class ChatGPTService {
         // Close boundary
         body.append("--\(boundary)--\r\n".data(using: .utf8)!)
         
+        print("Multipart body created: \(body.count) bytes total")
         return body
     }
     

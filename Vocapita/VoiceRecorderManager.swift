@@ -14,10 +14,14 @@ class VoiceRecorderManager: ObservableObject {
     private var recordingURL: URL?
     private var levelTimer: Timer?
     private let chatGPTService = ChatGPTService.shared
+
     
     // Callback for when transcription completes successfully
     var onTranscriptionComplete: ((String, TimeInterval) -> Void)?
     private var recordingStartTime: Date?
+    
+    // Reference to AppState for usage tracking
+    weak var appState: AppState?
     
     init() {
         requestPermissions()
@@ -25,9 +29,12 @@ class VoiceRecorderManager: ObservableObject {
     }
     
     func requestPermissions() {
-        AVAudioApplication.requestRecordPermission { [weak self] granted in
+        AVAudioSession.sharedInstance().requestRecordPermission { [weak self] granted in
             DispatchQueue.main.async {
                 self?.hasPermission = granted
+                if !granted {
+                    self?.errorMessage = "Microphone permission is required for recording"
+                }
             }
         }
     }
@@ -35,16 +42,38 @@ class VoiceRecorderManager: ObservableObject {
     private func setupAudioSession() {
         do {
             let audioSession = AVAudioSession.sharedInstance()
-            try audioSession.setCategory(.playAndRecord, mode: .default)
+            try audioSession.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
             try audioSession.setActive(true)
+            print("Audio session setup successfully")
         } catch {
             print("Failed to setup audio session: \(error)")
+            errorMessage = "Failed to setup audio session: \(error.localizedDescription)"
         }
     }
     
     func startRecording() {
-        guard hasPermission else {
+        // Allow recording even if usage limit reached - paywall will be triggered after transcription
+        // This ensures users can record but are prompted to subscribe when they hit the limit
+        
+        // Check current permission status
+        let currentStatus = AVAudioSession.sharedInstance().recordPermission
+        
+        switch currentStatus {
+        case .granted:
+            hasPermission = true
+        case .denied:
+            hasPermission = false
+            errorMessage = "Microphone permission denied. Please enable it in Settings."
+            return
+        case .undetermined:
             requestPermissions()
+            return
+        @unknown default:
+            requestPermissions()
+            return
+        }
+        
+        guard hasPermission else {
             return
         }
         
@@ -53,6 +82,7 @@ class VoiceRecorderManager: ObservableObject {
         errorMessage = nil
         recordingStartTime = Date()
         
+        print("Starting recording...")
         startFileRecording()
         startAudioLevelMonitoring()
     }
@@ -76,6 +106,8 @@ class VoiceRecorderManager: ObservableObject {
         let audioFilename = documentsPath.appendingPathComponent("recording_\(Date().timeIntervalSince1970).m4a")
         recordingURL = audioFilename
         
+        print("Recording to: \(audioFilename.path)")
+        
         let settings = [
             AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
             AVSampleRateKey: 44100,
@@ -84,9 +116,18 @@ class VoiceRecorderManager: ObservableObject {
         ]
         
         do {
+            // Re-activate audio session before recording
+            try AVAudioSession.sharedInstance().setActive(true)
+            
             audioRecorder = try AVAudioRecorder(url: audioFilename, settings: settings)
             audioRecorder?.isMeteringEnabled = true
-            audioRecorder?.record()
+            
+            let recordingStarted = audioRecorder?.record() ?? false
+            if recordingStarted {
+                print("Recording started successfully")
+            } else {
+                throw NSError(domain: "RecordingError", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to start recording"])
+            }
         } catch {
             print("Could not start recording: \(error)")
             errorMessage = "Could not start recording: \(error.localizedDescription)"
@@ -96,10 +137,34 @@ class VoiceRecorderManager: ObservableObject {
     
     private func transcribeRecording(from url: URL) {
         isTranscribing = true
+        print("Starting transcription for file: \(url.path)")
+        
+        // Check if file exists and has content
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            print("Audio file does not exist at path: \(url.path)")
+            isTranscribing = false
+            errorMessage = "Recording file not found"
+            return
+        }
+        
+        do {
+            let fileSize = try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64 ?? 0
+            print("Audio file size: \(fileSize) bytes")
+            
+            if fileSize == 0 {
+                isTranscribing = false
+                errorMessage = "Recording file is empty"
+                return
+            }
+        } catch {
+            print("Error checking file attributes: \(error)")
+        }
         
         Task {
             do {
+                print("Calling OpenAI Whisper API...")
                 let transcribedText = try await chatGPTService.transcribeAudio(from: url)
+                print("Transcription successful: \(transcribedText.prefix(50))...")
                 
                 await MainActor.run {
                     self.transcription = transcribedText
@@ -110,6 +175,16 @@ class VoiceRecorderManager: ObservableObject {
                         let duration = Date().timeIntervalSince(startTime)
                         self.onTranscriptionComplete?(transcribedText, duration)
                     }
+                    
+                    // Increment usage count for successful transcription
+                    if let appState = self.appState, !appState.isSubscriber {
+                        appState.incrementUsage()
+                        print("✅ Usage incremented. New count: \(appState.dailyUsageCount)/\(AppState.dailyFreeLimit)")
+                    } else if self.appState?.isSubscriber == true {
+                        print("✅ Subscriber - unlimited usage")
+                    } else {
+                        print("⚠️ AppState not connected - usage not tracked")
+                    }
                 }
                 
                 // Clean up the temporary audio file
@@ -117,10 +192,16 @@ class VoiceRecorderManager: ObservableObject {
                 
             } catch {
                 await MainActor.run {
-                    self.errorMessage = error.localizedDescription
+                    self.errorMessage = "Transcription failed: \(error.localizedDescription)"
                     self.isTranscribing = false
-                    print("Transcription error: \(error)")
+                    print("❌ Transcription error: \(error)")
+                    
+                    // Don't increment usage count on failed transcription
+                    print("❌ Usage NOT incremented due to transcription failure")
                 }
+                
+                // Clean up the temporary audio file even on error
+                try? FileManager.default.removeItem(at: url)
             }
         }
     }

@@ -9,27 +9,25 @@ import SwiftUI
 import SwiftData
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query(sort: \VoiceRecording.timestamp, order: .reverse) private var recordings: [VoiceRecording]
+    @EnvironmentObject var appState: AppState
     @StateObject private var voiceRecorder = VoiceRecorderManager()
     @State private var showingRecordingView = false
-    @State private var showingSavedRecordings = false
     
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 headerSection
                 
-                if recordings.isEmpty {
-                    emptyStateView
-                } else {
-                    recordingsList
-                }
+                emptyStateView
                 
                 Spacer()
                 recordButton
             }
-            .background(Color(.systemGroupedBackground))
+            .background(
+                // Note: This view appears to be unused in favor of MainTabView
+                appState.backgroundGradient
+                    .ignoresSafeArea()
+            )
             .navigationTitle("Vocapita")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -39,38 +37,8 @@ struct ContentView: View {
                         .foregroundColor(.primary)
                 }
             }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: {
-                        showingSavedRecordings = true
-                    }) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "folder")
-                                .font(.system(size: 16, weight: .medium))
-                            Text("Saved")
-                                .font(.system(size: 14, weight: .medium))
-                        }
-                        .foregroundColor(.blue)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16)
-                                .stroke(.linearGradient(
-                                    colors: [.white.opacity(0.3), .clear],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ))
-                        )
-                        .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
-                    }
-                }
-            }
             .sheet(isPresented: $showingRecordingView) {
-                RecordingView(voiceRecorder: voiceRecorder, modelContext: modelContext)
-            }
-            .sheet(isPresented: $showingSavedRecordings) {
-                SavedRecordingsView()
+                RecordingView(voiceRecorder: voiceRecorder)
             }
         }
     }
@@ -117,19 +85,6 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     
-    private var recordingsList: some View {
-        List {
-            ForEach(recordings) { recording in
-                RecordingRowView(recording: recording)
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button("Delete", role: .destructive) {
-                            deleteRecording(recording)
-                        }
-                    }
-            }
-        }
-        .listStyle(InsetGroupedListStyle())
-    }
     
     private var recordButton: some View {
         VStack(spacing: 16) {
@@ -181,14 +136,8 @@ struct ContentView: View {
         .padding(.bottom, 40)
     }
     
-    private func deleteRecording(_ recording: VoiceRecording) {
-        withAnimation {
-            modelContext.delete(recording)
-        }
-    }
 }
 
 #Preview {
     ContentView()
-        .modelContainer(for: VoiceRecording.self, inMemory: true)
 }

@@ -1,5 +1,247 @@
 import SwiftUI
 
+// MARK: - Professional Social Media Logo Shapes
+
+struct FacebookLogoShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let width = rect.width
+        let height = rect.height
+        
+        // More accurate Facebook "f" logo shape
+        let strokeWidth = width * 0.12
+        
+        // Vertical stem
+        path.addRoundedRect(
+            in: CGRect(x: width * 0.42, y: height * 0.15, width: strokeWidth, height: height * 0.7),
+            cornerSize: CGSize(width: strokeWidth * 0.2, height: strokeWidth * 0.2)
+        )
+        
+        // Top horizontal bar
+        path.addRoundedRect(
+            in: CGRect(x: width * 0.42, y: height * 0.15, width: width * 0.35, height: strokeWidth),
+            cornerSize: CGSize(width: strokeWidth * 0.3, height: strokeWidth * 0.3)
+        )
+        
+        // Middle horizontal bar (shorter)
+        path.addRoundedRect(
+            in: CGRect(x: width * 0.42, y: height * 0.42, width: width * 0.25, height: strokeWidth * 0.8),
+            cornerSize: CGSize(width: strokeWidth * 0.3, height: strokeWidth * 0.3)
+        )
+        
+        return path
+    }
+}
+
+struct InstagramLogoShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let width = rect.width
+        let height = rect.height
+        
+        // Outer rounded square with more accurate proportions
+        let outerRect = CGRect(x: width * 0.15, y: height * 0.15, width: width * 0.7, height: height * 0.7)
+        path.addRoundedRect(in: outerRect, cornerSize: CGSize(width: width * 0.12, height: width * 0.12))
+        
+        // Inner circle (camera lens) - more accurate size
+        let centerX = width * 0.5
+        let centerY = height * 0.5
+        let radius = width * 0.12
+        path.addEllipse(in: CGRect(x: centerX - radius, y: centerY - radius, width: radius * 2, height: radius * 2))
+        
+        // Flash dot - better positioned
+        let flashRadius = width * 0.035
+        let flashX = width * 0.68
+        let flashY = height * 0.32
+        path.addEllipse(in: CGRect(x: flashX - flashRadius, y: flashY - flashRadius, width: flashRadius * 2, height: flashRadius * 2))
+        
+        return path
+    }
+}
+
+struct TwitterLogoShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let width = rect.width
+        let height = rect.height
+        
+        // Modern Twitter X logo
+        let strokeWidth = width * 0.08
+        let centerX = width * 0.5
+        let centerY = height * 0.5
+        let size = width * 0.35
+        
+        // First diagonal line (top-left to bottom-right)
+        path.move(to: CGPoint(x: centerX - size, y: centerY - size))
+        path.addLine(to: CGPoint(x: centerX + size, y: centerY + size))
+        
+        // Second diagonal line (top-right to bottom-left)
+        path.move(to: CGPoint(x: centerX + size, y: centerY - size))
+        path.addLine(to: CGPoint(x: centerX - size, y: centerY + size))
+        
+        return path.strokedPath(StrokeStyle(lineWidth: strokeWidth, lineCap: .round))
+    }
+}
+
+struct LinkedInLogoShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let width = rect.width
+        let height = rect.height
+        
+        // "in" letters
+        // Letter "i"
+        let iWidth = width * 0.15
+        let iX = width * 0.25
+        
+        // Dot of "i"
+        path.addEllipse(in: CGRect(x: iX, y: height * 0.15, width: iWidth, height: iWidth))
+        
+        // Stem of "i"
+        path.addRect(CGRect(x: iX, y: height * 0.4, width: iWidth, height: height * 0.45))
+        
+        // Letter "n"
+        let nX = width * 0.55
+        let nWidth = width * 0.15
+        
+        // Left stem of "n"
+        path.addRect(CGRect(x: nX, y: height * 0.4, width: nWidth, height: height * 0.45))
+        
+        // Right stem of "n"
+        path.addRect(CGRect(x: nX + width * 0.25, y: height * 0.4, width: nWidth, height: height * 0.45))
+        
+        // Top bar of "n"
+        path.addRect(CGRect(x: nX, y: height * 0.4, width: width * 0.4, height: nWidth))
+        
+        return path
+    }
+}
+
+struct TikTokLogoShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let width = rect.width
+        let height = rect.height
+        
+        // TikTok's distinctive "d" shape - more accurate
+        let centerX = width * 0.45
+        let centerY = height * 0.5
+        
+        // Main body circle
+        let bodyRadius = width * 0.15
+        path.addEllipse(in: CGRect(
+            x: centerX - bodyRadius,
+            y: centerY + height * 0.1 - bodyRadius,
+            width: bodyRadius * 2,
+            height: bodyRadius * 2
+        ))
+        
+        // Vertical stem
+        let stemWidth = width * 0.1
+        path.addRect(CGRect(
+            x: centerX + bodyRadius - stemWidth/2,
+            y: height * 0.2,
+            width: stemWidth,
+            height: height * 0.6
+        ))
+        
+        // Top curve (TikTok's signature curve)
+        let curveStart = CGPoint(x: centerX + bodyRadius, y: height * 0.2)
+        path.move(to: curveStart)
+        
+        // Create the characteristic curved top
+        path.addCurve(
+            to: CGPoint(x: width * 0.75, y: height * 0.25),
+            control1: CGPoint(x: width * 0.6, y: height * 0.15),
+            control2: CGPoint(x: width * 0.7, y: height * 0.2)
+        )
+        
+        path.addCurve(
+            to: CGPoint(x: width * 0.7, y: height * 0.35),
+            control1: CGPoint(x: width * 0.8, y: height * 0.3),
+            control2: CGPoint(x: width * 0.75, y: height * 0.35)
+        )
+        
+        path.addCurve(
+            to: CGPoint(x: centerX + bodyRadius - stemWidth, y: height * 0.3),
+            control1: CGPoint(x: width * 0.65, y: height * 0.35),
+            control2: CGPoint(x: width * 0.55, y: height * 0.32)
+        )
+        
+        return path
+    }
+}
+
+struct RedditLogoShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let width = rect.width
+        let height = rect.height
+        
+        // Reddit's Snoo mascot head shape
+        let centerX = width * 0.5
+        let centerY = height * 0.45
+        
+        // Main head (circle)
+        let headRadius = width * 0.25
+        path.addEllipse(in: CGRect(
+            x: centerX - headRadius,
+            y: centerY - headRadius,
+            width: headRadius * 2,
+            height: headRadius * 2
+        ))
+        
+        // Left antenna
+        let antennaRadius = width * 0.05
+        path.addEllipse(in: CGRect(
+            x: centerX - headRadius * 0.6 - antennaRadius,
+            y: centerY - headRadius * 1.3 - antennaRadius,
+            width: antennaRadius * 2,
+            height: antennaRadius * 2
+        ))
+        
+        // Right antenna  
+        path.addEllipse(in: CGRect(
+            x: centerX + headRadius * 0.6 - antennaRadius,
+            y: centerY - headRadius * 1.3 - antennaRadius,
+            width: antennaRadius * 2,
+            height: antennaRadius * 2
+        ))
+        
+        // Antenna lines
+        path.move(to: CGPoint(x: centerX - headRadius * 0.6, y: centerY - headRadius * 1.3))
+        path.addLine(to: CGPoint(x: centerX - headRadius * 0.3, y: centerY - headRadius * 0.8))
+        
+        path.move(to: CGPoint(x: centerX + headRadius * 0.6, y: centerY - headRadius * 1.3))
+        path.addLine(to: CGPoint(x: centerX + headRadius * 0.3, y: centerY - headRadius * 0.8))
+        
+        // Eyes (two dots)
+        let eyeRadius = width * 0.03
+        path.addEllipse(in: CGRect(
+            x: centerX - headRadius * 0.4 - eyeRadius,
+            y: centerY - eyeRadius,
+            width: eyeRadius * 2,
+            height: eyeRadius * 2
+        ))
+        
+        path.addEllipse(in: CGRect(
+            x: centerX + headRadius * 0.4 - eyeRadius,
+            y: centerY - eyeRadius,
+            width: eyeRadius * 2,
+            height: eyeRadius * 2
+        ))
+        
+        // Mouth (small curve)
+        path.addArc(center: CGPoint(x: centerX, y: centerY + headRadius * 0.3),
+                   radius: headRadius * 0.2,
+                   startAngle: .degrees(0),
+                   endAngle: .degrees(180),
+                   clockwise: false)
+        
+        return path
+    }
+}
+
 struct SlackIconShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
@@ -107,39 +349,42 @@ struct TeamsIconShape: Shape {
     }
 }
 
-struct DiscordIconShape: Shape {
+struct RedditIconShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
         let width = rect.width
         let height = rect.height
         
-        // Discord's characteristic controller/headset shape
-        let bodyWidth = width * 0.8
-        let bodyHeight = height * 0.6
-        let bodyX = width * 0.1
-        let bodyY = height * 0.2
+        // Reddit's "r/" logo shape
+        let centerX = width * 0.5
+        let centerY = height * 0.5
         
-        // Main body (rounded rectangle)
+        // Main circle background
+        let radius = width * 0.4
+        path.addEllipse(in: CGRect(
+            x: centerX - radius,
+            y: centerY - radius,
+            width: radius * 2,
+            height: radius * 2
+        ))
+        
+        // "r" letter shape (simplified)
+        let letterWidth = radius * 0.8
+        let letterHeight = radius * 1.2
+        let letterX = centerX - letterWidth * 0.3
+        let letterY = centerY - letterHeight * 0.4
+        
+        // Vertical line of "r"
         path.addRoundedRect(
-            in: CGRect(x: bodyX, y: bodyY, width: bodyWidth, height: bodyHeight),
-            cornerSize: CGSize(width: bodyHeight * 0.3, height: bodyHeight * 0.3)
+            in: CGRect(x: letterX, y: letterY, width: letterWidth * 0.2, height: letterHeight),
+            cornerSize: CGSize(width: letterWidth * 0.1, height: letterWidth * 0.1)
         )
         
-        // Left "ear" or controller grip
-        path.addEllipse(in: CGRect(
-            x: bodyX - width * 0.08,
-            y: bodyY + bodyHeight * 0.2,
-            width: width * 0.15,
-            height: bodyHeight * 0.4
-        ))
-        
-        // Right "ear" or controller grip
-        path.addEllipse(in: CGRect(
-            x: bodyX + bodyWidth - width * 0.07,
-            y: bodyY + bodyHeight * 0.2,
-            width: width * 0.15,
-            height: bodyHeight * 0.4
-        ))
+        // Top curve of "r"
+        path.addRoundedRect(
+            in: CGRect(x: letterX, y: letterY, width: letterWidth * 0.7, height: letterHeight * 0.25),
+            cornerSize: CGSize(width: letterHeight * 0.125, height: letterHeight * 0.125)
+        )
         
         return path
     }
@@ -266,96 +511,90 @@ struct SocialMediaIconView: View {
             Circle()
                 .fill(platform.primaryColor)
                 .frame(width: size, height: size)
+                .shadow(color: platform.primaryColor.opacity(0.3), radius: 4, x: 0, y: 2)
             
-            // Custom icon design for each platform
+            // Use custom logo images from Assets
             switch platform {
             case .facebook:
-                Text("f")
-                    .font(.system(size: size * 0.6, weight: .bold))
-                    .foregroundColor(.white)
+                Image("Facebook")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: size * 1.2, height: size * 1.2)
                 
             case .instagram:
-                ZStack {
-                    RoundedRectangle(cornerRadius: size * 0.2)
-                        .stroke(Color.white, lineWidth: size * 0.08)
-                        .frame(width: size * 0.7, height: size * 0.7)
-                    
-                    Circle()
-                        .stroke(Color.white, lineWidth: size * 0.06)
-                        .frame(width: size * 0.35, height: size * 0.35)
-                    
-                    Circle()
-                        .fill(Color.white)
-                        .frame(width: size * 0.12, height: size * 0.12)
-                        .offset(x: size * 0.2, y: -size * 0.2)
-                }
+                Image("instagram")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: size * 1.2, height: size * 1.2)
                 
             case .twitter:
-                // Twitter bird shape approximation
-                Text("𝕏")
-                    .font(.system(size: size * 0.5, weight: .bold))
-                    .foregroundColor(.white)
+                Image("x")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: size * 1.2, height: size * 1.2)
                 
             case .threads:
-                Text("@")
-                    .font(.system(size: size * 0.6, weight: .bold))
-                    .foregroundColor(.white)
+                Image("Threads")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: size * 1.2, height: size * 1.2)
                 
             case .tiktok:
-                ZStack {
-                    // Create the layered effect characteristic of TikTok logo
-                    // Red/Pink layer (shadow effect)
-                    TikTokIconShape()
-                        .fill(Color(red: 1.0, green: 0.04, blue: 0.29))
-                        .frame(width: size * 0.6, height: size * 0.7)
-                        .offset(x: -1, y: 1)
-                    
-                    // Cyan layer (shadow effect)
-                    TikTokIconShape()
-                        .fill(Color.cyan)
-                        .frame(width: size * 0.6, height: size * 0.7)
-                        .offset(x: 1, y: -1)
-                    
-                    // Main white layer (foreground)
-                    TikTokIconShape()
-                        .fill(Color.white)
-                        .frame(width: size * 0.6, height: size * 0.7)
-                }
+                Image("TikTok")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: size * 1.2, height: size * 1.2)
                 
             case .linkedin:
-                Text("in")
-                    .font(.system(size: size * 0.35, weight: .bold))
-                    .foregroundColor(.white)
+                // Use a custom LinkedIn icon with proper branding
+                ZStack {
+                    RoundedRectangle(cornerRadius: size * 0.15)
+                        .fill(Color(red: 0.04, green: 0.4, blue: 0.76)) // LinkedIn blue
+                        .frame(width: size * 1.2, height: size * 1.2)
+                    
+                    // LinkedIn "in" text
+                    Text("in")
+                        .font(.system(size: size * 0.6, weight: .bold, design: .default))
+                        .foregroundColor(.white)
+                }
             
             case .slack:
-                SlackIconShape()
-                    .fill(Color.white)
-                    .frame(width: size * 0.65, height: size * 0.65)
+                Image(systemName: "number")
+                    .font(.system(size: size * 0.5, weight: .bold))
+                    .foregroundColor(.white)
             
             case .email:
-                EmailIconShape()
-                    .fill(Color.white)
-                    .frame(width: size * 0.7, height: size * 0.5)
+                Image(systemName: "envelope.fill")
+                    .font(.system(size: size * 0.5, weight: .regular))
+                    .foregroundColor(.white)
             
             case .iosMessages:
-                MessagesIconShape()
-                    .fill(Color.white)
-                    .frame(width: size * 0.7, height: size * 0.6)
+                Image(systemName: "message.fill")
+                    .font(.system(size: size * 0.5, weight: .regular))
+                    .foregroundColor(.white)
             
             case .microsoftTeams:
-                TeamsIconShape()
-                    .fill(Color.white)
-                    .frame(width: size * 0.6, height: size * 0.6)
+                Image(systemName: "video.fill")
+                    .font(.system(size: size * 0.5, weight: .regular))
+                    .foregroundColor(.white)
             
-            case .discord:
-                DiscordIconShape()
-                    .fill(Color.white)
-                    .frame(width: size * 0.7, height: size * 0.6)
+            case .reddit:
+                // Use a custom Reddit icon since the asset might be just a red circle
+                ZStack {
+                    Circle()
+                        .fill(Color(red: 1.0, green: 0.27, blue: 0.0)) // Reddit orange
+                        .frame(width: size * 1.2, height: size * 1.2)
+                    
+                    // Simple "r/" text to represent Reddit
+                    Text("r/")
+                        .font(.system(size: size * 0.5, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                }
             
             case .whatsapp:
-                WhatsAppIconShape()
-                    .fill(Color.white)
-                    .frame(width: size * 0.7, height: size * 0.7)
+                Image(systemName: "phone.fill")
+                    .font(.system(size: size * 0.5, weight: .regular))
+                    .foregroundColor(.white)
             }
         }
     }

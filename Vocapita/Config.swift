@@ -11,10 +11,6 @@ struct Config {
         // Replace "your_api_key_here" with your actual ChatGPT API key
         let hardcodedKey = "your_api_key_here"
         
-        if hardcodedKey == "your_api_key_here" {
-            fatalError("Please set your ChatGPT API key either as an environment variable 'CHATGPT_API_KEY' or replace 'your_api_key_here' in Config.swift")
-        }
-        
         return hardcodedKey
     }
     

@@ -41,12 +41,14 @@ struct CaptionResultView: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Back") {
+                        HapticManager.shared.lightImpact()
                         dismiss()
                     }
                 }
                 
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Regenerate") {
+                        HapticManager.shared.buttonTap()
                         generateCaption()
                     }
                     .disabled(isGenerating)
@@ -56,10 +58,10 @@ struct CaptionResultView: View {
                 generateCaption()
             }
         }
-        .alert("Copied!", isPresented: $showingCopySuccess) {
-            Button("OK") { }
+        .alert("Ready to Post! 📋", isPresented: $showingCopySuccess) {
+            Button("Got it!") { }
         } message: {
-            Text("Caption copied to clipboard and \(platform.displayName) is opening...")
+            Text("Caption copied to clipboard! When \(platform.displayName) opens, just tap and hold in the post area and select 'Paste' ✨")
         }
     }
     
@@ -83,7 +85,7 @@ struct CaptionResultView: View {
             .padding(.horizontal)
             .padding(.top)
         }
-        .background(Color(.systemBackground))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
     }
     
     private var generatingView: some View {
@@ -123,6 +125,7 @@ struct CaptionResultView: View {
                 .padding(.horizontal)
             
             Button("Try Again") {
+                HapticManager.shared.buttonTap()
                 generateCaption()
             }
             .buttonStyle(.borderedProminent)
@@ -176,9 +179,16 @@ struct CaptionResultView: View {
                         .foregroundColor(.primary)
                         .textSelection(.enabled)
                         .padding()
-                        .background(Color(.systemBackground))
-                        .cornerRadius(12)
-                        .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 2)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(.linearGradient(
+                                    colors: [.white.opacity(0.3), .clear],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ))
+                        )
+                        .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
                 }
                 .padding(.horizontal)
             }
@@ -190,11 +200,14 @@ struct CaptionResultView: View {
         VStack(spacing: 12) {
             Button(action: copyAndOpen) {
                 HStack(spacing: 12) {
-                    Image(systemName: "doc.on.clipboard")
+                    Image(systemName: "doc.on.clipboard.fill")
                         .font(.system(size: 18, weight: .medium))
                     
                     Text("Copy & Open \(platform.displayName)")
                         .font(.system(size: 16, weight: .semibold))
+                    
+                    Image(systemName: "arrow.up.right.circle")
+                        .font(.system(size: 16, weight: .medium))
                 }
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
@@ -220,7 +233,7 @@ struct CaptionResultView: View {
             }
         }
         .padding(.horizontal)
-        .padding(.bottom, 32)
+        .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 8) }
     }
     
     private func generateCaption() {
@@ -250,16 +263,25 @@ struct CaptionResultView: View {
     private func copyToClipboard() {
         UIPasteboard.general.string = generatedCaption
         
-        let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
-        impactFeedback.impactOccurred()
+        HapticManager.shared.copy()
     }
     
     private func copyAndOpen() {
         copyToClipboard()
-        socialMediaManager.openApp(for: platform)
+        
+        // Enhanced haptic feedback for important action
+        HapticManager.shared.success()
+        
+        // Show success message first
         showingCopySuccess = true
         
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+        // Delay opening the app slightly so user sees the message
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            socialMediaManager.openApp(for: platform)
+        }
+        
+        // Auto-dismiss after showing instructions
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
             dismiss()
         }
     }

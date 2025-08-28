@@ -6,24 +6,16 @@
 //
 
 import SwiftUI
-import SwiftData
+import RevenueCat
 
 @main
 struct VocapitaApp: App {
     @StateObject private var appState = AppState()
     
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            VoiceRecording.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
-        do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
-    }()
+    init() {
+        Purchases.logLevel = .debug
+        Purchases.configure(withAPIKey: "appl_EBunUrcqZnwxIXTPXhGamINMera")
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -35,7 +27,22 @@ struct VocapitaApp: App {
                             insertion: .move(edge: .trailing),
                             removal: .move(edge: .leading)
                         ))
+                } else if appState.showingPaywall {
+                    HardPaywallView(
+                        onSubscribe: { customerInfo in
+                            appState.completeSubscription(customerInfo: customerInfo)
+                        },
+                        onExitApp: {
+                            appState.dismissPaywallAndExitApp()
+                        }
+                    )
+                    .environmentObject(appState)
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .bottom),
+                        removal: .move(edge: .bottom)
+                    ))
                 } else {
+                    // Show main app for both subscribers and free users with usage limits
                     MainTabView()
                         .environmentObject(appState)
                         .preferredColorScheme(appState.currentTheme.colorScheme)
@@ -46,7 +53,8 @@ struct VocapitaApp: App {
                 }
             }
             .animation(.easeInOut(duration: 0.5), value: appState.showingOnboarding)
+            .animation(.easeInOut(duration: 0.5), value: appState.showingPaywall)
+            .animation(.easeInOut(duration: 0.5), value: appState.isSubscriber)
         }
-        .modelContainer(sharedModelContainer)
     }
 }

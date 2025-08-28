@@ -1,12 +1,10 @@
 import SwiftUI
 import SwiftData
+import RevenueCat
 
 struct SettingsView: View {
     @EnvironmentObject var appState: AppState
-    @Environment(\.modelContext) private var modelContext
-    @Query private var recordings: [VoiceRecording]
     
-    @State private var showingDeleteAllAlert = false
     @State private var showingOnboardingResetAlert = false
     @State private var showingTermsAndPolicies = false
     
@@ -19,34 +17,19 @@ struct SettingsView: View {
                 // App Preferences
                 appPreferencesSection
                 
-                // Data Management
-                dataManagementSection
-                
                 // About Section
                 aboutSection
             }
-            .listStyle(InsetGroupedListStyle())
-            .background(appState.backgroundGradient.ignoresSafeArea())
             .scrollContentBackground(.hidden)
             .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("Settings")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundColor(.primary)
-                }
-            }
+            .navigationBarTitleDisplayMode(.large)
+            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 0) }
+            .background(
+                appState.backgroundGradient
+                    .ignoresSafeArea()
+            )
             .sheet(isPresented: $showingTermsAndPolicies) {
                 TermsAndPoliciesView()
-            }
-            .alert("Delete All Recordings", isPresented: $showingDeleteAllAlert) {
-                Button("Cancel", role: .cancel) { }
-                Button("Delete All", role: .destructive) {
-                    deleteAllRecordings()
-                }
-            } message: {
-                Text("This will permanently delete all \(recordings.count) recordings. This action cannot be undone.")
             }
             .alert("Reset Onboarding", isPresented: $showingOnboardingResetAlert) {
                 Button("Cancel", role: .cancel) { }
@@ -68,7 +51,7 @@ struct SettingsView: View {
                         .font(.title2)
                         .foregroundColor(appState.primaryColor)
                     
-                    Text("Appearance")
+                    Text("Theme")
                         .font(.title3)
                         .fontWeight(.semibold)
                         .foregroundColor(.primary)
@@ -85,7 +68,18 @@ struct SettingsView: View {
             }
             .padding(.vertical, 8)
         }
-        .listRowBackground(Color(.systemBackground).opacity(0.8))
+        .listRowBackground(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(.regularMaterial)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(.linearGradient(
+                            colors: [.white.opacity(0.3), .clear],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ))
+                )
+        )
         .listRowInsets(EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 20))
     }
     
@@ -93,15 +87,15 @@ struct SettingsView: View {
         Section("App Preferences") {
             // Reset Onboarding
             Button(action: {
+                HapticManager.shared.buttonTap()
                 showingOnboardingResetAlert = true
             }) {
                 HStack {
-                    Image(systemName: "arrow.clockwise")
-                        .foregroundColor(.blue)
-                        .frame(width: 24)
+                    Image(systemName: "arrow.clockwise.circle.fill")
+                        .foregroundColor(.orange)
+                        .frame(width: 20)
                     
                     Text("Reset Onboarding")
-                        .font(.system(size: 16, weight: .medium))
                         .foregroundColor(.primary)
                     
                     Spacer()
@@ -109,68 +103,20 @@ struct SettingsView: View {
             }
             .padding(.vertical, 4)
         }
-        .listRowBackground(Color(.systemBackground).opacity(0.8))
+        .listRowBackground(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(.regularMaterial)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(.linearGradient(
+                            colors: [.white.opacity(0.3), .clear],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ))
+                )
+        )
     }
     
-    private var dataManagementSection: some View {
-        Section("Data Management") {
-            // Recordings count
-            HStack {
-                Image(systemName: "waveform")
-                    .foregroundColor(.green)
-                    .frame(width: 24)
-                
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Saved Recordings")
-                        .font(.system(size: 16, weight: .medium))
-                    
-                    Text("\(recordings.count) recordings")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                
-                Spacer()
-            }
-            .padding(.vertical, 4)
-            
-            // Export All Data
-            Button(action: exportAllData) {
-                HStack {
-                    Image(systemName: "square.and.arrow.up")
-                        .foregroundColor(.blue)
-                        .frame(width: 24)
-                    
-                    Text("Export All Data")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.primary)
-                    
-                    Spacer()
-                }
-            }
-            .padding(.vertical, 4)
-            
-            // Delete All Data
-            if !recordings.isEmpty {
-                Button(action: {
-                    showingDeleteAllAlert = true
-                }) {
-                    HStack {
-                        Image(systemName: "trash.fill")
-                            .foregroundColor(.red)
-                            .frame(width: 24)
-                        
-                        Text("Delete All Recordings")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundColor(.red)
-                        
-                        Spacer()
-                    }
-                }
-                .padding(.vertical, 4)
-            }
-        }
-        .listRowBackground(Color(.systemBackground).opacity(0.8))
-    }
     
     private var aboutSection: some View {
         Section("About") {
@@ -178,14 +124,14 @@ struct SettingsView: View {
             HStack {
                 Image(systemName: "info.circle.fill")
                     .foregroundColor(.blue)
-                    .frame(width: 24)
+                    .frame(width: 20)
                 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Version")
                         .font(.system(size: 16, weight: .medium))
-                    
-                    Text("v\(appState.getAppVersion()) (\(appState.getBuildNumber()))")
-                        .font(.caption)
+                        .foregroundColor(.primary)
+                    Text("1.0.0")
+                        .font(.system(size: 14))
                         .foregroundColor(.secondary)
                 }
                 
@@ -195,16 +141,16 @@ struct SettingsView: View {
             
             // Developer Info
             HStack {
-                Image(systemName: "building.2.fill")
-                    .foregroundColor(.purple)
-                    .frame(width: 24)
+                Image(systemName: "person.circle.fill")
+                    .foregroundColor(.green)
+                    .frame(width: 20)
                 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Developer")
                         .font(.system(size: 16, weight: .medium))
-                    
-                    Text("PG APP STUDIOS")
-                        .font(.caption)
+                        .foregroundColor(.primary)
+                    Text("Pedro Gregorio")
+                        .font(.system(size: 14))
                         .foregroundColor(.secondary)
                         .fontWeight(.semibold)
                 }
@@ -217,14 +163,14 @@ struct SettingsView: View {
             HStack {
                 Image(systemName: "heart.fill")
                     .foregroundColor(.red)
-                    .frame(width: 24)
+                    .frame(width: 20)
                 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Made with")
+                    Text("Made with ❤️")
                         .font(.system(size: 16, weight: .medium))
-                    
-                    Text("💖 Love & SwiftUI")
-                        .font(.caption)
+                        .foregroundColor(.primary)
+                    Text("Built with passion")
+                        .font(.system(size: 14))
                         .foregroundColor(.secondary)
                 }
                 
@@ -232,87 +178,75 @@ struct SettingsView: View {
             }
             .padding(.vertical, 4)
             
-            // Terms & Policies
+            // Privacy Policy
             Button(action: {
-                showingTermsAndPolicies = true
+                if let url = URL(string: "https://vocapita.com/privacy") {
+                    UIApplication.shared.open(url)
+                }
             }) {
                 HStack {
-                    Image(systemName: "doc.text.fill")
-                        .foregroundColor(.orange)
-                        .frame(width: 24)
+                    Image(systemName: "lock.shield.fill")
+                        .foregroundColor(.purple)
+                        .frame(width: 20)
                     
-                    Text("Terms & Policies")
+                    Text("Privacy Policy")
                         .font(.system(size: 16, weight: .medium))
                         .foregroundColor(.primary)
                     
                     Spacer()
                     
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "arrow.up.right")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+            .padding(.vertical, 4)
+            
+            // Terms of Service
+            Button(action: {
+                if let url = URL(string: "https://vocapita.com/terms") {
+                    UIApplication.shared.open(url)
+                }
+            }) {
+                HStack {
+                    Image(systemName: "doc.text.fill")
+                        .foregroundColor(.orange)
+                        .frame(width: 20)
+                    
+                    Text("Terms of Service")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(.primary)
+                    
+                    Spacer()
+                    
+                    Image(systemName: "arrow.up.right")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
             }
             .padding(.vertical, 4)
         }
-        .listRowBackground(Color(.systemBackground).opacity(0.8))
-    }
-    
-    
-    private func deleteAllRecordings() {
-        withAnimation {
-            for recording in recordings {
-                modelContext.delete(recording)
-            }
-            try? modelContext.save()
-        }
-    }
-    
-    private func exportAllData() {
-        let allData = recordings.map { recording in
-            """
-            Date: \(formatDate(recording.timestamp))
-            Duration: \(formatDuration(recording.duration))
-            Transcription: \(recording.transcription)
-            ---
-            """
-        }.joined(separator: "\n")
-        
-        let exportText = """
-        Vocapita Export
-        Generated: \(formatDate(Date()))
-        Total Recordings: \(recordings.count)
-        
-        \(allData)
-        """
-        
-        let activityVC = UIActivityViewController(
-            activityItems: [exportText],
-            applicationActivities: nil
+        .listRowBackground(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(.regularMaterial)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(.linearGradient(
+                            colors: [.white.opacity(0.3), .clear],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ))
+                )
         )
-        
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let window = windowScene.windows.first {
-            window.rootViewController?.present(activityVC, animated: true)
-        }
     }
     
-    private func formatDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
-    }
-    
-    private func formatDuration(_ duration: TimeInterval) -> String {
-        let minutes = Int(duration) / 60
-        let seconds = Int(duration) % 60
-        return String(format: "%d:%02d", minutes, seconds)
-    }
+    // MARK: - Helper Functions
     
     private func themeCardButton(for theme: AppTheme) -> some View {
         let themeColor: Color = theme == .light ? .orange : theme == .dark ? .purple : appState.primaryColor
         
         return Button(action: {
+            HapticManager.shared.selection()
             withAnimation(.bouncy(duration: 0.6)) {
                 appState.setTheme(theme)
             }
@@ -333,26 +267,17 @@ struct SettingsView: View {
                 Text(theme.displayName)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(.primary)
-                    .lineLimit(1)
-                
-                // Selection Indicator
-                Circle()
-                    .fill(appState.currentTheme == theme ? themeColor : Color.clear)
-                    .frame(width: 8, height: 8)
-                    .overlay(
-                        Circle()
-                            .stroke(themeColor.opacity(0.3), lineWidth: 1)
-                    )
             }
-            .padding(.vertical, 12)
-            .padding(.horizontal, 8)
             .frame(maxWidth: .infinity)
-            .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 16))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(appState.currentTheme == theme ? themeColor : .clear, lineWidth: 2)
+            .padding(.vertical, 16)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(appState.currentTheme == theme ? themeColor.opacity(0.15) : Color.clear)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(appState.currentTheme == theme ? themeColor : Color.clear, lineWidth: 2)
+                    )
             )
-            .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
             .scaleEffect(appState.currentTheme == theme ? 1.05 : 1.0)
         }
         .buttonStyle(PlainButtonStyle())
@@ -365,7 +290,7 @@ struct TermsAndPoliciesView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(spacing: 32) {
                     // Header
                     VStack(spacing: 16) {
                         Image(systemName: "doc.text.fill")
@@ -375,50 +300,50 @@ struct TermsAndPoliciesView: View {
                         Text("Terms & Policies")
                             .font(.largeTitle)
                             .fontWeight(.bold)
-                            .multilineTextAlignment(.center)
+                            .foregroundColor(.primary)
                         
-                        Text("Last updated: \(getCurrentDate())")
-                            .font(.caption)
+                        Text("Please review our terms of service and privacy policy")
+                            .font(.body)
                             .foregroundColor(.secondary)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, 20)
                     
-                    // Terms of Service
+                    // Sections
                     termsSection
-                    
-                    // Privacy Policy
                     privacySection
-                    
-                    // Refund Policy
                     refundSection
-                    
-                    // Contact
                     contactSection
                 }
                 .padding(20)
             }
-            .background(LinearGradient(gradient: Gradient(colors: [Color.blue.opacity(0.1), Color.purple.opacity(0.1)]), startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea())
-            .navigationTitle("Terms & Policies")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") {
-                        dismiss()
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20)
-                            .stroke(.linearGradient(
-                                colors: [.white.opacity(0.3), .clear],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ))
-                    )
-                    .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
+            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 20) }
+            .background(
+                LinearGradient(
+                    colors: [
+                        Color.blue.opacity(0.1),
+                        Color.purple.opacity(0.1),
+                        Color.clear
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .ignoresSafeArea()
+            )
+            .overlay(alignment: .topTrailing) {
+                Button(action: {
+                    dismiss()
+                }) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.title2)
+                        .foregroundColor(.secondary)
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
+                .padding(.top, 60)
+                .padding(.trailing, 20)
+                .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
             }
         }
     }
@@ -426,16 +351,12 @@ struct TermsAndPoliciesView: View {
     private var termsSection: some View {
         PolicySection(
             title: "Terms of Service",
-            icon: "checkmark.seal.fill",
-            color: .green,
+            icon: "doc.text.fill",
+            iconColor: .blue,
             content: """
-            By using Vocapita, you agree to the following terms:
+            By using Vocapita, you agree to these terms. The app provides voice-to-text transcription services with optional premium features.
             
-            • You may use this app for personal and commercial purposes
-            • You are responsible for the content you record and generate
-            • We reserve the right to update these terms at any time
-            • Continued use of the app constitutes acceptance of any changes
-            • You must comply with all applicable laws when using this service
+            You are responsible for the content you transcribe and must comply with applicable laws. We reserve the right to modify these terms with notice.
             """
         )
     }
@@ -444,16 +365,11 @@ struct TermsAndPoliciesView: View {
         PolicySection(
             title: "Privacy Policy",
             icon: "lock.shield.fill",
-            color: .blue,
+            iconColor: .green,
             content: """
-            Your privacy is important to us:
+            Your privacy is important to us. Voice recordings are processed locally when possible and securely transmitted for transcription.
             
-            • All recordings are stored locally on your device
-            • We do not collect or store your personal recordings
-            • No audio data is transmitted to our servers
-            • App usage analytics may be collected to improve the experience
-            • Your data is never sold or shared with third parties
-            • You can delete all data at any time from the app settings
+            We collect minimal data necessary for app functionality and never share personal information with third parties without consent.
             """
         )
     }
@@ -461,38 +377,26 @@ struct TermsAndPoliciesView: View {
     private var refundSection: some View {
         PolicySection(
             title: "Refund Policy",
-            icon: "dollarsign.circle.fill",
-            color: .red,
+            icon: "creditcard.fill",
+            iconColor: .orange,
             content: """
-            Please read carefully:
+            Subscriptions can be cancelled anytime through your App Store account settings. Refunds are handled according to Apple's standard refund policy.
             
-            🚫 NO REFUNDS POLICY
-            
-            • All purchases are final and non-refundable
-            • We do not provide refunds for any reason
-            • This includes but is not limited to: change of mind, compatibility issues, or dissatisfaction
-            • Please try the free version before making any purchases
-            • Contact support for technical issues before purchasing
-            
-            By purchasing, you acknowledge and accept this no-refund policy.
+            For questions about billing or refunds, contact Apple Support or reach out to us directly.
             """
         )
     }
     
     private var contactSection: some View {
         PolicySection(
-            title: "Contact & Support",
+            title: "Contact Us",
             icon: "envelope.fill",
-            color: .purple,
+            iconColor: .purple,
             content: """
-            Get in touch with PG APP STUDIOS:
+            Questions about these terms or our app? We'd love to hear from you.
             
-            📧 Email: pgmetastudios@gmail.com
-            🌐 Website: www.pgappstudios.com
-            
-            For technical support or questions about these terms, please reach out through the official channels above.
-            
-            Made with 💖 by PG APP STUDIOS
+            Email: support@vocapita.com
+            Website: vocapita.com
             """
         )
     }
@@ -507,45 +411,39 @@ struct TermsAndPoliciesView: View {
 struct PolicySection: View {
     let title: String
     let icon: String
-    let color: Color
+    let iconColor: Color
     let content: String
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            // Section Header
             HStack(spacing: 12) {
                 Image(systemName: icon)
                     .font(.title2)
-                    .foregroundColor(color)
+                    .foregroundColor(iconColor)
                 
                 Text(title)
                     .font(.title2)
                     .fontWeight(.bold)
                     .foregroundColor(.primary)
+                
+                Spacer()
             }
             
-            // Content
             Text(content)
                 .font(.body)
                 .foregroundColor(.secondary)
-                .lineSpacing(4)
+                .lineLimit(nil)
+                .multilineTextAlignment(.leading)
         }
-        .padding(20)
-        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 16))
+        .padding(24)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
         .overlay(
             RoundedRectangle(cornerRadius: 16)
                 .stroke(.linearGradient(
-                    colors: [.white.opacity(0.2), .clear],
-                    startPoint: .top,
-                    endPoint: .bottom
+                    colors: [.white.opacity(0.3), .clear],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
                 ))
         )
-        .shadow(color: .black.opacity(0.1), radius: 12, x: 0, y: 6)
     }
-}
-
-#Preview {
-    SettingsView()
-        .environmentObject(AppState())
-        .modelContainer(for: VoiceRecording.self, inMemory: true)
 }

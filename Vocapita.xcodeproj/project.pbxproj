@@ -6,6 +6,12 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		E4A36D012E5E1EEF001ACBE5 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = E4A36D002E5E1EEF001ACBE5 /* RevenueCat */; };
+		E4A36D032E5E1EEF001ACBE5 /* RevenueCatUI in Frameworks */ = {isa = PBXBuildFile; productRef = E4A36D022E5E1EEF001ACBE5 /* RevenueCatUI */; };
+		E4E58D4B2E60C18B00095DFA /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E4E58D4A2E60C18B00095DFA /* StoreKit.framework */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		E48797B22E31275000F24F65 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -27,6 +33,7 @@
 		E48797A22E31274F00F24F65 /* Vocapita.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Vocapita.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E48797B12E31275000F24F65 /* VocapitaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VocapitaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E48797BB2E31275000F24F65 /* VocapitaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VocapitaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E4E58D4A2E60C18B00095DFA /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -52,6 +59,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E4E58D4B2E60C18B00095DFA /* StoreKit.framework in Frameworks */,
+				E4A36D032E5E1EEF001ACBE5 /* RevenueCatUI in Frameworks */,
+				E4A36D012E5E1EEF001ACBE5 /* RevenueCat in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -78,6 +88,7 @@
 				E48797A42E31274F00F24F65 /* Vocapita */,
 				E48797B42E31275000F24F65 /* VocapitaTests */,
 				E48797BE2E31275000F24F65 /* VocapitaUITests */,
+				E4E58D492E60C18B00095DFA /* Frameworks */,
 				E48797A32E31274F00F24F65 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -90,6 +101,14 @@
 				E48797BB2E31275000F24F65 /* VocapitaUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		E4E58D492E60C18B00095DFA /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				E4E58D4A2E60C18B00095DFA /* StoreKit.framework */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -112,6 +131,8 @@
 			);
 			name = Vocapita;
 			packageProductDependencies = (
+				E4A36D002E5E1EEF001ACBE5 /* RevenueCat */,
+				E4A36D022E5E1EEF001ACBE5 /* RevenueCatUI */,
 			);
 			productName = Vocapita;
 			productReference = E48797A22E31274F00F24F65 /* Vocapita.app */;
@@ -195,6 +216,9 @@
 			);
 			mainGroup = E48797992E31274F00F24F65;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				E4A36CFF2E5E1EEF001ACBE5 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E48797A32E31274F00F24F65 /* Products */;
 			projectDirPath = "";
@@ -400,13 +424,15 @@
 				DEVELOPMENT_TEAM = MK475VUY7U;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Voice to Caption";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Vocapita needs access to your microphone to record voice notes and convert them to text.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Vocapita uses speech recognition to transcribe your voice recordings into text.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationLandscapeRight;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -414,9 +440,13 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.vocapita.app.Vocapita;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -430,13 +460,15 @@
 				DEVELOPMENT_TEAM = MK475VUY7U;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Voice to Caption";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Vocapita needs access to your microphone to record voice notes and convert them to text.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Vocapita uses speech recognition to transcribe your voice recordings into text.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationLandscapeRight;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -444,9 +476,13 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.vocapita.app.Vocapita;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -562,6 +598,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		E4A36CFF2E5E1EEF001ACBE5 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.35.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		E4A36D002E5E1EEF001ACBE5 /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E4A36CFF2E5E1EEF001ACBE5 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCat;
+		};
+		E4A36D022E5E1EEF001ACBE5 /* RevenueCatUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E4A36CFF2E5E1EEF001ACBE5 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCatUI;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = E487979A2E31274F00F24F65 /* Project object */;
 }

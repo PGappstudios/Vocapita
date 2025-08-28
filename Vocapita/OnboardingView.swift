@@ -10,8 +10,8 @@ struct OnboardingView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                // Full-screen background
-                appState.backgroundGradient
+                // Full-screen vibrant gradient background
+                appState.onboardingGradient
                     .ignoresSafeArea(.all)
                 
                 VStack(spacing: 0) {
@@ -37,7 +37,7 @@ struct OnboardingView: View {
                                 subtitle: pages[index].subtitle,
                                 description: pages[index].description,
                                 contentType: pages[index].contentType,
-                                backgroundGradient: appState.backgroundGradient,
+                                backgroundGradient: appState.onboardingGradient,
                                 hasAnimation: pages[index].hasAnimation
                             )
                             .tag(index)
@@ -51,7 +51,7 @@ struct OnboardingView: View {
                     }
                     .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
                     .animation(.spring(response: 0.6, dampingFraction: 0.8, blendDuration: 0.3), value: currentPage)
-                    .frame(height: geometry.size.height * 0.82) // Maximize screen usage
+                    .frame(height: geometry.size.height * 0.88) // Better full screen usage
                     
                     // Modern floating controls
                     ZStack {
@@ -165,6 +165,7 @@ struct OnboardingView: View {
                     }
                 }
         )
+
     }
     
     private func checkForGetStartedAnimation() {
@@ -177,8 +178,7 @@ struct OnboardingView: View {
         }
         
         // Add haptic feedback
-        let impactFeedback = UIImpactFeedbackGenerator(style: .light)
-        impactFeedback.impactOccurred()
+        HapticManager.shared.navigation()
     }
     
     private func previousPage() {
@@ -187,8 +187,7 @@ struct OnboardingView: View {
         }
         
         // Add haptic feedback
-        let impactFeedback = UIImpactFeedbackGenerator(style: .light)
-        impactFeedback.impactOccurred()
+        HapticManager.shared.navigation()
     }
     
     private func nextPageOrComplete() {
@@ -201,12 +200,10 @@ struct OnboardingView: View {
     
     private func completeOnboarding() {
         // Add success haptic feedback
-        let notificationFeedback = UINotificationFeedbackGenerator()
-        notificationFeedback.notificationOccurred(.success)
+        HapticManager.shared.success()
         
-        withAnimation(.spring(response: 0.8, dampingFraction: 0.7, blendDuration: 0.4)) {
-            appState.completeOnboarding()
-        }
+        // Complete onboarding - AppState will handle showing paywall if needed
+        appState.completeOnboarding()
     }
     
     // MARK: - Adaptive UI Helpers

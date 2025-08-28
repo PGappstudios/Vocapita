@@ -1,4 +1,7 @@
 import SwiftUI
+import RevenueCat
+import RevenueCatUI
+import Foundation
 
 struct SocialMediaSelectionView: View {
     let transcribedText: String
@@ -6,6 +9,7 @@ struct SocialMediaSelectionView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selectedPlatform: SocialMediaPlatform?
     @State private var showingCaptionResult = false
+    @State private var showingHardPaywall = false
     
     let columns = [
         GridItem(.flexible(), spacing: 16),
@@ -22,8 +26,8 @@ struct SocialMediaSelectionView: View {
                     LazyVGrid(columns: columns, spacing: 16) {
                         ForEach(SocialMediaPlatform.allCases) { platform in
                             SocialMediaCardView(platform: platform) {
-                                selectedPlatform = platform
-                                showingCaptionResult = true
+                                HapticManager.shared.selection()
+                                handlePlatformSelection(platform)
                             }
                         }
                     }
@@ -33,6 +37,7 @@ struct SocialMediaSelectionView: View {
                 
                 Spacer()
             }
+            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 0) }
             .background(appState.backgroundGradient.ignoresSafeArea())
             .navigationTitle("Choose Platform")
             .navigationBarTitleDisplayMode(.inline)
@@ -46,6 +51,7 @@ struct SocialMediaSelectionView: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Cancel") {
+                        HapticManager.shared.lightImpact()
                         dismiss()
                     }
                     .padding(.horizontal, 16)
@@ -69,6 +75,34 @@ struct SocialMediaSelectionView: View {
                 platform: platform
             )
             .environmentObject(appState)
+        }
+        .fullScreenCover(isPresented: $showingHardPaywall) {
+            HardPaywallView(
+                onSubscribe: { customerInfo in
+                    appState.updateSubscriptionStatus(customerInfo: customerInfo)
+                    showingHardPaywall = false
+                    // After subscribing, continue with the last selected platform if any
+                    if selectedPlatform != nil {
+                        showingCaptionResult = true
+                    }
+                },
+                onExitApp: {
+                    exit(0)
+                }
+            )
+            .environmentObject(appState)
+        }
+    }
+    
+    private func handlePlatformSelection(_ platform: SocialMediaPlatform) {
+        if appState.isSubscriber {
+            // User is subscribed, allow access
+            selectedPlatform = platform
+            showingCaptionResult = true
+        } else {
+            // User is not subscribed, remember platform and show hard paywall
+            selectedPlatform = platform
+            showingHardPaywall = true
         }
     }
     
