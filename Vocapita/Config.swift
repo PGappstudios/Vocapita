@@ -13,7 +13,7 @@ struct Config {
 
     /// Base URL of the Cloud Functions proxy.
     /// Set this to the deployed function URL before archiving.
-    static let proxyBaseURL = "https://us-central1-REPLACE-ME.cloudfunctions.net"
+    static let proxyBaseURL = "https://us-central1-voice-to-caption-proxy.cloudfunctions.net"
 
     static let transcribeEndpoint = "/transcribe"
     static let captionEndpoint = "/caption"
