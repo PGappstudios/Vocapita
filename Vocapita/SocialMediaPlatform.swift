@@ -14,6 +14,12 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
     case microsoftTeams = "microsoftTeams"
     case reddit = "reddit"
     case whatsapp = "whatsapp"
+    case youtube = "youtube"
+    case pinterest = "pinterest"
+    case telegram = "telegram"
+    case discord = "discord"
+    case googleBusiness = "googleBusiness"
+    case productListing = "productListing"
     
     var id: String { rawValue }
     
@@ -31,6 +37,12 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .microsoftTeams: return "Microsoft Teams"
         case .reddit: return "Reddit"
         case .whatsapp: return "WhatsApp"
+        case .youtube: return "YouTube"
+        case .pinterest: return "Pinterest"
+        case .telegram: return "Telegram"
+        case .discord: return "Discord"
+        case .googleBusiness: return "Google Business"
+        case .productListing: return "Product listing"
         }
     }
     
@@ -48,6 +60,12 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .microsoftTeams: return "teams-icon"
         case .reddit: return "reddit-icon"
         case .whatsapp: return "whatsapp-icon"
+        case .youtube: return "youtube-icon"
+        case .pinterest: return "pinterest-icon"
+        case .telegram: return "telegram-icon"
+        case .discord: return "discord-icon"
+        case .googleBusiness: return "google-icon"
+        case .productListing: return "listing-icon"
         }
     }
     
@@ -65,6 +83,12 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .microsoftTeams: return Color(red: 0.38, green: 0.36, blue: 0.80)
         case .reddit: return Color(red: 1.0, green: 0.27, blue: 0.0)
         case .whatsapp: return Color(red: 0.15, green: 0.68, blue: 0.38)
+        case .youtube: return Color(red: 1.0, green: 0.0, blue: 0.0)
+        case .pinterest: return Color(red: 0.90, green: 0.06, blue: 0.16)
+        case .telegram: return Color(red: 0.16, green: 0.63, blue: 0.86)
+        case .discord: return Color(red: 0.35, green: 0.40, blue: 0.95)
+        case .googleBusiness: return Color(red: 0.26, green: 0.52, blue: 0.96)
+        case .productListing: return Color(red: 0.95, green: 0.45, blue: 0.13)
         }
     }
     
@@ -82,6 +106,12 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .microsoftTeams: return 4000
         case .reddit: return 40000
         case .whatsapp: return 4096
+        case .youtube: return 5000
+        case .pinterest: return 500
+        case .telegram: return 4096
+        case .discord: return 2000
+        case .googleBusiness: return 1500
+        case .productListing: return 4000
         }
     }
     
@@ -99,6 +129,12 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .microsoftTeams: return 0
         case .reddit: return 0
         case .whatsapp: return 0
+        case .youtube: return 5
+        case .pinterest: return 5
+        case .telegram: return 0
+        case .discord: return 0
+        case .googleBusiness: return 0
+        case .productListing: return 0
         }
     }
     
@@ -116,6 +152,12 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .microsoftTeams: return "professional and collaborative"
         case .reddit: return "community-driven and discussion-focused"
         case .whatsapp: return "casual and personal messaging"
+        case .youtube: return "clear and searchable, written for someone deciding whether to watch"
+        case .pinterest: return "descriptive and keyword-rich, aspirational"
+        case .telegram: return "direct and conversational"
+        case .discord: return "relaxed and community-minded"
+        case .googleBusiness: return "warm, local and professional"
+        case .productListing: return "concrete and benefit-led, never hypey"
         }
     }
     
@@ -133,6 +175,12 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .microsoftTeams: return "msteams://compose"
         case .reddit: return "reddit://"
         case .whatsapp: return "whatsapp://"
+        case .youtube: return "youtube://"
+        case .pinterest: return "pinterest://"
+        case .telegram: return "tg://"
+        case .discord: return "discord://"
+        case .googleBusiness: return "https://business.google.com"
+        case .productListing: return ""
         }
     }
     
@@ -150,6 +198,12 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .microsoftTeams: return "https://teams.microsoft.com"
         case .reddit: return "https://www.reddit.com/submit"
         case .whatsapp: return "https://wa.me"
+        case .youtube: return "https://studio.youtube.com"
+        case .pinterest: return "https://www.pinterest.com/pin-builder/"
+        case .telegram: return "https://web.telegram.org"
+        case .discord: return "https://discord.com/app"
+        case .googleBusiness: return "https://business.google.com/posts"
+        case .productListing: return ""
         }
     }
     
@@ -167,118 +221,20 @@ enum SocialMediaPlatform: String, CaseIterable, Identifiable {
         case .microsoftTeams: return "Business communication"
         case .reddit: return "Community discussions"
         case .whatsapp: return "Personal messaging"
+        case .youtube: return "Titles and descriptions"
+        case .pinterest: return "Pin descriptions"
+        case .telegram: return "Channels and chats"
+        case .discord: return "Community posts"
+        case .googleBusiness: return "Posts and review replies"
+        case .productListing: return "Etsy, Shopify, Amazon"
         }
     }
 }
 
-struct CaptionStyle {
-    let platform: SocialMediaPlatform
-    let tone: String
-    let characterLimit: Int
-    let hashtagCount: Int
-    let specialInstructions: String
-    
-    static func style(for platform: SocialMediaPlatform) -> CaptionStyle {
-        switch platform {
-        case .facebook:
-            return CaptionStyle(
-                platform: platform,
-                tone: "casual, engaging, and personal",
-                characterLimit: platform.characterLimit,
-                hashtagCount: platform.recommendedHashtags,
-                specialInstructions: "Create engaging content that encourages comments and shares. Use a conversational tone and include a call-to-action."
-            )
-        case .instagram:
-            return CaptionStyle(
-                platform: platform,
-                tone: "visual storytelling with emojis",
-                characterLimit: platform.characterLimit,
-                hashtagCount: platform.recommendedHashtags,
-                specialInstructions: "Focus on visual storytelling. Include relevant emojis and trending hashtags. Make it Instagram-aesthetic friendly."
-            )
-        case .twitter:
-            return CaptionStyle(
-                platform: platform,
-                tone: "concise, witty, and impactful",
-                characterLimit: platform.characterLimit,
-                hashtagCount: platform.recommendedHashtags,
-                specialInstructions: "Keep it under 280 characters. Be concise but impactful. Use Twitter-style language and relevant hashtags."
-            )
-        case .threads:
-            return CaptionStyle(
-                platform: platform,
-                tone: "conversational and interactive",
-                characterLimit: platform.characterLimit,
-                hashtagCount: platform.recommendedHashtags,
-                specialInstructions: "Create conversational content that encourages replies. End with questions or discussion starters."
-            )
-        case .tiktok:
-            return CaptionStyle(
-                platform: platform,
-                tone: "trendy, energetic with Gen Z language",
-                characterLimit: platform.characterLimit,
-                hashtagCount: platform.recommendedHashtags,
-                specialInstructions: "Use trending slang, viral hashtags, and energetic language. Include call-to-actions like 'like if you agree' or 'share this with friends'."
-            )
-        case .linkedin:
-            return CaptionStyle(
-                platform: platform,
-                tone: "professional and business-focused",
-                characterLimit: platform.characterLimit,
-                hashtagCount: platform.recommendedHashtags,
-                specialInstructions: "Maintain professional tone. Include industry keywords and business insights. Focus on value and professional growth."
-            )
-        case .slack:
-            return CaptionStyle(
-                platform: platform,
-                tone: "collaborative and team-focused",
-                characterLimit: platform.characterLimit,
-                hashtagCount: platform.recommendedHashtags,
-                specialInstructions: "Create clear, actionable team communication. Use @mentions when appropriate. Focus on collaboration and getting things done."
-            )
-        case .email:
-            return CaptionStyle(
-                platform: platform,
-                tone: "professional and clear",
-                characterLimit: platform.characterLimit,
-                hashtagCount: platform.recommendedHashtags,
-                specialInstructions: "Structure as professional email with clear subject suggestion. Use formal but approachable tone. Include clear call-to-action."
-            )
-        case .iosMessages:
-            return CaptionStyle(
-                platform: platform,
-                tone: "casual and friendly",
-                characterLimit: platform.characterLimit,
-                hashtagCount: platform.recommendedHashtags,
-                specialInstructions: "Keep it concise and conversational. Use emojis sparingly. Write like you're texting a friend."
-            )
-        case .microsoftTeams:
-            return CaptionStyle(
-                platform: platform,
-                tone: "professional and collaborative",
-                characterLimit: platform.characterLimit,
-                hashtagCount: platform.recommendedHashtags,
-                specialInstructions: "Professional team communication. Use @mentions for specific team members. Focus on clarity and actionable items."
-            )
-        case .reddit:
-            return CaptionStyle(
-                platform: platform,
-                tone: "community-driven and discussion-focused",
-                characterLimit: platform.characterLimit,
-                hashtagCount: platform.recommendedHashtags,
-                specialInstructions: "Focus on engaging discussion starters. Use Reddit-style language and be authentic. Perfect for community posts and thoughtful discussions."
-            )
-        case .whatsapp:
-            return CaptionStyle(
-                platform: platform,
-                tone: "casual and personal messaging",
-                characterLimit: platform.characterLimit,
-                hashtagCount: platform.recommendedHashtags,
-                specialInstructions: "Keep it personal and conversational. Write like you're messaging family or close friends. Use emojis naturally and keep tone warm and friendly."
-            )
-        }
-    }
-}
+// CaptionStyle lived here: per-platform tone and instruction strings used to
+// build the prompt on the device. Prompt construction moved to the server so
+// the endpoint cannot be driven with arbitrary prompts, which left this
+// unreferenced. Removed rather than extended with six more dead cases.
 // MARK: - Output kind
 
 /// What the user actually wants written.
@@ -292,14 +248,28 @@ enum OutputKind: String {
     case caption   // social posts — hashtags, emoji, platform voice
     case message   // chat — short, no hashtags, no sign-off
     case email     // subject line + body
+    case video     // YouTube — title + description
+    case listing   // product — title + bullets + description
 
-    var needsSubject: Bool { self == .email }
+    /// Header for the separate title field, or nil when the output is a single
+    /// block of text. A YouTube title and an email subject are the same UI
+    /// problem: the most important line, and the one people paste separately.
+    var titleLabel: String? {
+        switch self {
+        case .email:   return "SUBJECT"
+        case .video:   return "TITLE"
+        case .listing: return "PRODUCT TITLE"
+        case .caption, .message: return nil
+        }
+    }
 
     var noun: String {
         switch self {
         case .caption: return "caption"
         case .message: return "message"
         case .email:   return "email"
+        case .video:   return "description"
+        case .listing: return "listing"
         }
     }
 }
@@ -311,7 +281,14 @@ extension SocialMediaPlatform {
             return .email
         case .slack, .microsoftTeams, .iosMessages, .whatsapp:
             return .message
-        case .facebook, .instagram, .twitter, .threads, .tiktok, .linkedin, .reddit:
+        case .youtube:
+            return .video
+        case .productListing:
+            return .listing
+        case .telegram, .discord:
+            return .message
+        case .facebook, .instagram, .twitter, .threads, .tiktok, .linkedin,
+             .reddit, .pinterest, .googleBusiness:
             return .caption
         }
     }
@@ -320,15 +297,18 @@ extension SocialMediaPlatform {
     /// actual humans.
     enum Group: String, CaseIterable {
         case social = "SOCIAL POSTS"
+        case selling = "SELLING"
         case messages = "MESSAGES"
         case work = "WORK"
     }
 
     var group: Group {
         switch self {
-        case .facebook, .instagram, .twitter, .threads, .tiktok, .reddit:
+        case .facebook, .instagram, .twitter, .threads, .tiktok, .reddit, .youtube:
             return .social
-        case .iosMessages, .whatsapp:
+        case .productListing, .pinterest, .googleBusiness:
+            return .selling
+        case .iosMessages, .whatsapp, .telegram, .discord:
             return .messages
         case .email, .slack, .microsoftTeams, .linkedin:
             return .work
@@ -353,6 +333,10 @@ extension CaptionTone {
             return [.auto, .funny, .professional, .story]
         case .email:
             return [.auto, .professional, .friendly, .direct, .apologetic]
+        case .video:
+            return [.auto, .hook, .professional, .story, .funny]
+        case .listing:
+            return [.auto, .professional, .friendly, .direct]
         }
     }
 }

@@ -180,13 +180,13 @@ struct CaptionResultView: View {
             VStack(alignment: .leading, spacing: 10) {
                 // Email gets its own subject line. Burying a subject inside the
                 // body would just make the user cut and paste it back out.
-                if platform.outputKind.needsSubject {
-                    Text("SUBJECT")
+                if let titleLabel = platform.outputKind.titleLabel {
+                    Text(titleLabel)
                         .font(AppFont.caption(11))
                         .foregroundStyle(AppColor.inkFaint)
                         .tracking(0.8)
 
-                    TextField("Subject", text: $subject)
+                    TextField(titleLabel.capitalized, text: $subject)
                         .font(AppFont.headline(16))
                         .foregroundStyle(AppColor.ink)
                         .padding(14)
@@ -332,8 +332,8 @@ struct CaptionResultView: View {
 
     /// Email copies as subject + body together, so one paste fills the whole draft.
     private var outputForCopying: String {
-        platform.outputKind.needsSubject && !subject.isEmpty
-            ? "Subject: \(subject)\n\n\(body_)"
+        platform.outputKind.titleLabel != nil && !subject.isEmpty
+            ? "\(subject)\n\n\(body_)"
             : body_
     }
 

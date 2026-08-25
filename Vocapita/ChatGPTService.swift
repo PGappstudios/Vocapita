@@ -341,6 +341,35 @@ enum SampleContent {
                 body: "Just got back from the best walk by the river ☀️ No phone, no podcast, just walking. Honestly might make it a daily thing."
             )
 
+        case .video:
+            return GeneratedText(
+                subject: "I Walked Every Morning For 30 Days — Here's What Changed",
+                body: """
+                For a month I swapped my morning scroll for a walk by the river. No podcast, no phone, just walking.
+
+                In this video I go through what actually changed, what didn't, and whether it's worth your time.
+
+                00:00 Why I started
+                01:24 Week one
+                04:10 What surprised me
+
+                #morningroutine #habits #walking
+                """
+            )
+
+        case .listing:
+            return GeneratedText(
+                subject: "Handmade Ceramic Mug — Speckled Cream, 300ml",
+                body: """
+                • Thrown and glazed by hand, so no two are identical
+                • 300ml — a proper mugful, not a thimble
+                • Dishwasher and microwave safe
+                • Ships worldwide in plastic-free packaging
+
+                A everyday mug made to be used, not admired on a shelf. The speckled cream glaze softens with use and the handle is sized for a whole hand rather than two fingers.
+                """
+            )
+
         case .caption:
             let hashtags = platform.recommendedHashtags > 0
                 ? "\n\n#morningwalk #riverside #slowliving #dailyhabits"

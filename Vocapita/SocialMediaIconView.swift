@@ -514,7 +514,8 @@ struct SocialMediaIconView: View {
         switch platform {
         case .facebook, .instagram, .twitter, .threads, .tiktok, .linkedin, .reddit:
             return true
-        case .slack, .email, .iosMessages, .microsoftTeams, .whatsapp:
+        case .slack, .email, .iosMessages, .microsoftTeams, .whatsapp,
+             .youtube, .pinterest, .telegram, .discord, .googleBusiness, .productListing:
             return false
         }
     }
@@ -608,6 +609,37 @@ struct SocialMediaIconView: View {
                         .foregroundColor(.white)
                 }
             
+            case .youtube:
+                Image(systemName: "play.fill")
+                    .font(.system(size: size * 0.42, weight: .bold))
+                    .foregroundColor(.white)
+
+            case .pinterest:
+                Text("P")
+                    .font(.system(size: size * 0.58, weight: .bold, design: .serif))
+                    .foregroundColor(.white)
+
+            case .telegram:
+                Image(systemName: "paperplane.fill")
+                    .font(.system(size: size * 0.46, weight: .medium))
+                    .foregroundColor(.white)
+                    .offset(x: -size * 0.02)
+
+            case .discord:
+                Image(systemName: "gamecontroller.fill")
+                    .font(.system(size: size * 0.44, weight: .medium))
+                    .foregroundColor(.white)
+
+            case .googleBusiness:
+                Image(systemName: "storefront.fill")
+                    .font(.system(size: size * 0.46, weight: .medium))
+                    .foregroundColor(.white)
+
+            case .productListing:
+                Image(systemName: "tag.fill")
+                    .font(.system(size: size * 0.44, weight: .medium))
+                    .foregroundColor(.white)
+
             case .whatsapp:
                 // Bubble first, handset inside — a bare handset read as the
                 // Phone app.
