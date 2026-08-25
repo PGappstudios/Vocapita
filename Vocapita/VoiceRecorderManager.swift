@@ -207,7 +207,7 @@ class VoiceRecorderManager: ObservableObject {
     }
     
     private func startAudioLevelMonitoring() {
-        levelTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+        levelTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
             guard let self = self, let recorder = self.audioRecorder, self.isRecording else { return }
             
             recorder.updateMeters()

@@ -559,9 +559,10 @@ struct SocialMediaIconView: View {
                 }
             
             case .slack:
-                Image(systemName: "number")
-                    .font(.system(size: size * 0.5, weight: .bold))
-                    .foregroundColor(.white)
+                // Slack's mark is a four-colour pinwheel, not a hash character.
+                // An SF "number" glyph read as a generic hashtag next to the
+                // real Instagram and TikTok marks.
+                SlackPinwheel(size: size * 0.62)
             
             case .email:
                 Image(systemName: "envelope.fill")
@@ -574,8 +575,10 @@ struct SocialMediaIconView: View {
                     .foregroundColor(.white)
             
             case .microsoftTeams:
-                Image(systemName: "video.fill")
-                    .font(.system(size: size * 0.5, weight: .regular))
+                // Teams is a "T" monogram; a video camera was reading as
+                // FaceTime or Zoom.
+                Text("T")
+                    .font(.system(size: size * 0.58, weight: .semibold, design: .default))
                     .foregroundColor(.white)
             
             case .reddit:
@@ -592,9 +595,17 @@ struct SocialMediaIconView: View {
                 }
             
             case .whatsapp:
-                Image(systemName: "phone.fill")
-                    .font(.system(size: size * 0.5, weight: .regular))
-                    .foregroundColor(.white)
+                // Bubble first, handset inside — a bare handset read as the
+                // Phone app.
+                ZStack {
+                    Image(systemName: "bubble.fill")
+                        .font(.system(size: size * 0.62, weight: .regular))
+                        .foregroundColor(.white)
+                    Image(systemName: "phone.fill")
+                        .font(.system(size: size * 0.26, weight: .bold))
+                        .foregroundColor(Color(red: 0.15, green: 0.68, blue: 0.38))
+                        .offset(y: -size * 0.03)
+                }
             }
         }
     }
@@ -607,4 +618,42 @@ struct SocialMediaIconView: View {
         }
     }
     .padding()
+}
+
+// MARK: - Slack pinwheel
+
+/// Four rounded bars in a pinwheel, in Slack's own colours. Close enough to be
+/// recognised at 40px, which a hash character was not.
+private struct SlackPinwheel: View {
+    let size: CGFloat
+
+    private let blue   = Color(red: 0.21, green: 0.77, blue: 0.94)
+    private let green  = Color(red: 0.18, green: 0.71, blue: 0.49)
+    private let yellow = Color(red: 0.93, green: 0.70, blue: 0.18)
+    private let red    = Color(red: 0.88, green: 0.12, blue: 0.35)
+
+    var body: some View {
+        let bar = size * 0.26
+        let long = size * 0.62
+        let gap = size * 0.09
+
+        ZStack {
+            Capsule().fill(green)
+                .frame(width: long, height: bar)
+                .offset(x: gap, y: -gap - bar * 0.5)
+
+            Capsule().fill(yellow)
+                .frame(width: bar, height: long)
+                .offset(x: gap + bar * 0.5, y: gap)
+
+            Capsule().fill(red)
+                .frame(width: long, height: bar)
+                .offset(x: -gap, y: gap + bar * 0.5)
+
+            Capsule().fill(blue)
+                .frame(width: bar, height: long)
+                .offset(x: -gap - bar * 0.5, y: -gap)
+        }
+        .frame(width: size, height: size)
+    }
 }

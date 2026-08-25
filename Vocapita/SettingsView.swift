@@ -1,283 +1,283 @@
 import SwiftUI
-import SwiftData
 import RevenueCat
 
+/// Settings, rebuilt on the design system.
+///
+/// v1.0 used a stock grouped List sitting on the purple gradient, plus a
+/// "Made with ❤️ / Built with passion" card that told the user nothing. This is
+/// the same handful of real controls, on the app's own surfaces.
 struct SettingsView: View {
     @EnvironmentObject var appState: AppState
-    
-    @State private var showingOnboardingResetAlert = false
+
     @State private var showingTermsAndPolicies = false
-    
+    @State private var showingResetAlert = false
+    @State private var isRestoring = false
+    @State private var restoreMessage: String?
+
     var body: some View {
         NavigationStack {
-            List {
-                // Theme Section
-                themeSection
-                
-                // App Preferences
-                appPreferencesSection
-                
-                // About Section
-                aboutSection
+            ZStack {
+                AppColor.background.ignoresSafeArea()
+
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 18) {
+                        if !appState.isSubscriber { upgradeCard }
+                        else { subscriberCard }
+
+                        themeCard
+                        preferencesCard
+                        aboutCard
+                    }
+                    .padding(.horizontal, Metric.gutter)
+                    .padding(.top, 4)
+                    .padding(.bottom, 28)
+                }
             }
-            .scrollContentBackground(.hidden)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.large)
-            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 0) }
-            .background(AppColor.background.ignoresSafeArea())
-            .sheet(isPresented: $showingTermsAndPolicies) {
-                TermsAndPoliciesView()
-            }
-            .alert("Reset Onboarding", isPresented: $showingOnboardingResetAlert) {
+            .sheet(isPresented: $showingTermsAndPolicies) { TermsAndPoliciesView() }
+            .alert("Start over?", isPresented: $showingResetAlert) {
                 Button("Cancel", role: .cancel) { }
-                Button("Reset", role: .destructive) {
-                    appState.resetOnboarding()
-                }
+                Button("Start over", role: .destructive) { appState.resetOnboarding() }
             } message: {
-                Text("This will show the onboarding screens again when you restart the app.")
+                Text("You'll see the intro again next time you open the app. Your saved captions stay put.")
             }
         }
     }
-    
-    private var themeSection: some View {
-        Section {
-            VStack(spacing: 20) {
-                // Section Header
-                HStack {
-                    Image(systemName: "paintbrush.fill")
-                        .font(.title2)
-                        .foregroundColor(appState.primaryColor)
-                    
-                    Text("Theme")
-                        .font(.title3)
-                        .fontWeight(.semibold)
-                        .foregroundColor(.primary)
-                    
-                    Spacer()
+
+    // MARK: - Subscription
+
+    private var upgradeCard: some View {
+        Button {
+            HapticManager.shared.buttonTap()
+            appState.presentPaywall(trigger: .userTapped)
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "bolt.fill")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(.white.opacity(0.22), in: RoundedRectangle(cornerRadius: 13))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Go unlimited")
+                        .font(AppFont.headline(17))
+                        .foregroundStyle(.white)
+                    Text("\(appState.remainingFreeGenerations) free left · 3 days free to try")
+                        .font(AppFont.body(13))
+                        .foregroundStyle(.white.opacity(0.85))
                 }
-                
-                // Theme Options Grid
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 16) {
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.8))
+            }
+            .padding(18)
+            .background(AppColor.heroGradient, in: RoundedRectangle(cornerRadius: Metric.cardRadius))
+            .shadow(color: AppColor.coral.opacity(0.3), radius: 14, y: 6)
+        }
+        .buttonStyle(BouncyButtonStyle())
+    }
+
+    private var subscriberCard: some View {
+        Card {
+            HStack(spacing: 14) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: 20))
+                    .foregroundStyle(AppColor.mint)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("You're all set")
+                        .font(AppFont.headline(16))
+                        .foregroundStyle(AppColor.ink)
+                    Text("Unlimited captions, messages and emails.")
+                        .font(AppFont.body(13))
+                        .foregroundStyle(AppColor.inkSoft)
+                }
+
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    // MARK: - Theme
+
+    private var themeCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 14) {
+                cardTitle("Appearance", icon: "paintbrush.fill")
+
+                HStack(spacing: 9) {
                     ForEach(AppTheme.allCases, id: \.self) { theme in
-                        themeCardButton(for: theme)
+                        themeOption(theme)
                     }
                 }
             }
-            .padding(.vertical, 8)
         }
-        .listRowBackground(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(.regularMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(.linearGradient(
-                            colors: [.white.opacity(0.3), .clear],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ))
-                )
-        )
-        .listRowInsets(EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 20))
     }
-    
-    private var appPreferencesSection: some View {
-        Section("App Preferences") {
-            // Reset Onboarding
-            Button(action: {
-                HapticManager.shared.buttonTap()
-                showingOnboardingResetAlert = true
-            }) {
-                HStack {
-                    Image(systemName: "arrow.clockwise.circle.fill")
-                        .foregroundColor(.orange)
-                        .frame(width: 20)
-                    
-                    Text("Reset Onboarding")
-                        .foregroundColor(.primary)
-                    
-                    Spacer()
-                }
-            }
-            .padding(.vertical, 4)
-        }
-        .listRowBackground(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(.regularMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(.linearGradient(
-                            colors: [.white.opacity(0.3), .clear],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ))
-                )
-        )
-    }
-    
-    
-    private var aboutSection: some View {
-        Section("About") {
-            // App Version
-            HStack {
-                Image(systemName: "info.circle.fill")
-                    .foregroundColor(.blue)
-                    .frame(width: 20)
-                
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Version")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.primary)
-                    Text("1.0.0")
-                        .font(.system(size: 14))
-                        .foregroundColor(.secondary)
-                }
-                
-                Spacer()
-            }
-            .padding(.vertical, 4)
-            
-            // Developer Info
-            HStack {
-                Image(systemName: "person.circle.fill")
-                    .foregroundColor(.green)
-                    .frame(width: 20)
-                
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Developer")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.primary)
-                    Text("Pedro Gregorio")
-                        .font(.system(size: 14))
-                        .foregroundColor(.secondary)
-                        .fontWeight(.semibold)
-                }
-                
-                Spacer()
-            }
-            .padding(.vertical, 4)
-            
-            // Made with Love
-            HStack {
-                Image(systemName: "heart.fill")
-                    .foregroundColor(.red)
-                    .frame(width: 20)
-                
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Made with ❤️")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.primary)
-                    Text("Built with passion")
-                        .font(.system(size: 14))
-                        .foregroundColor(.secondary)
-                }
-                
-                Spacer()
-            }
-            .padding(.vertical, 4)
-            
-            // Privacy Policy
-            Button(action: {
-                if let url = URL(string: "https://vocapita.com/privacy") {
-                    UIApplication.shared.open(url)
-                }
-            }) {
-                HStack {
-                    Image(systemName: "lock.shield.fill")
-                        .foregroundColor(.purple)
-                        .frame(width: 20)
-                    
-                    Text("Privacy Policy")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.primary)
-                    
-                    Spacer()
-                    
-                    Image(systemName: "arrow.up.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-            }
-            .padding(.vertical, 4)
-            
-            // Terms of Service
-            Button(action: {
-                if let url = URL(string: "https://vocapita.com/terms") {
-                    UIApplication.shared.open(url)
-                }
-            }) {
-                HStack {
-                    Image(systemName: "doc.text.fill")
-                        .foregroundColor(.orange)
-                        .frame(width: 20)
-                    
-                    Text("Terms of Service")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.primary)
-                    
-                    Spacer()
-                    
-                    Image(systemName: "arrow.up.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-            }
-            .padding(.vertical, 4)
-        }
-        .listRowBackground(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(.regularMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(.linearGradient(
-                            colors: [.white.opacity(0.3), .clear],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ))
-                )
-        )
-    }
-    
-    // MARK: - Helper Functions
-    
-    private func themeCardButton(for theme: AppTheme) -> some View {
-        let themeColor: Color = theme == .light ? .orange : theme == .dark ? .purple : appState.primaryColor
-        
-        return Button(action: {
-            HapticManager.shared.selection()
-            withAnimation(.bouncy(duration: 0.6)) {
-                appState.setTheme(theme)
-            }
-        }) {
-            VStack(spacing: 8) {
-                // Theme Icon
-                ZStack {
-                    Circle()
-                        .fill(themeColor.opacity(0.2))
-                        .frame(width: 50, height: 50)
-                    
-                    Image(systemName: theme.iconName)
-                        .font(.system(size: 24, weight: .medium))
-                        .foregroundColor(themeColor)
-                }
-                
-                // Theme Name
+
+    private func themeOption(_ theme: AppTheme) -> some View {
+        let isSelected = appState.currentTheme == theme
+        return Button {
+            appState.setTheme(theme)
+            HapticManager.shared.lightImpact()
+        } label: {
+            VStack(spacing: 7) {
+                Image(systemName: theme.iconName)
+                    .font(.system(size: 17))
                 Text(theme.displayName)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.primary)
+                    .font(AppFont.label(13))
             }
+            .foregroundStyle(isSelected ? .white : AppColor.inkSoft)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(appState.currentTheme == theme ? themeColor.opacity(0.15) : Color.clear)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(appState.currentTheme == theme ? themeColor : Color.clear, lineWidth: 2)
-                    )
-            )
-            .scaleEffect(appState.currentTheme == theme ? 1.05 : 1.0)
+            .padding(.vertical, 14)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 14).fill(AppColor.heroGradient)
+                } else {
+                    RoundedRectangle(cornerRadius: 14).fill(AppColor.surfaceAlt)
+                }
+            }
         }
-        .buttonStyle(PlainButtonStyle())
+        .buttonStyle(BouncyButtonStyle())
+    }
+
+    // MARK: - Preferences
+
+    private var preferencesCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 4) {
+                cardTitle("General", icon: "slider.horizontal.3")
+                    .padding(.bottom, 8)
+
+                row(icon: "arrow.counterclockwise", title: "Restore purchases",
+                    detail: restoreMessage, isLoading: isRestoring) {
+                    Task { await restore() }
+                }
+
+                divider
+
+                row(icon: "sparkles", title: "Watch the intro again", detail: nil) {
+                    showingResetAlert = true
+                }
+            }
+        }
+    }
+
+    // MARK: - About
+
+    private var aboutCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 4) {
+                cardTitle("About", icon: "info.circle.fill")
+                    .padding(.bottom, 8)
+
+                row(icon: "doc.text", title: "Terms & privacy", detail: nil) {
+                    showingTermsAndPolicies = true
+                }
+
+                divider
+
+                HStack {
+                    Text("Version")
+                        .font(AppFont.body(15))
+                        .foregroundStyle(AppColor.ink)
+                    Spacer()
+                    Text("\(appState.getAppVersion()) (\(appState.getBuildNumber()))")
+                        .font(AppFont.body(15))
+                        .foregroundStyle(AppColor.inkFaint)
+                        .monospacedDigit()
+                }
+                .padding(.vertical, 13)
+
+                divider
+
+                HStack {
+                    Text("Made by")
+                        .font(AppFont.body(15))
+                        .foregroundStyle(AppColor.ink)
+                    Spacer()
+                    Text("PG App Studios")
+                        .font(AppFont.body(15))
+                        .foregroundStyle(AppColor.inkFaint)
+                }
+                .padding(.vertical, 13)
+            }
+        }
+    }
+
+    // MARK: - Pieces
+
+    private func cardTitle(_ text: String, icon: String) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: icon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(AppColor.coral)
+            Text(text)
+                .font(AppFont.headline(15))
+                .foregroundStyle(AppColor.ink)
+        }
+    }
+
+    private var divider: some View {
+        Rectangle().fill(AppColor.hairline).frame(height: 1)
+    }
+
+    private func row(icon: String, title: String, detail: String?,
+                     isLoading: Bool = false, action: @escaping () -> Void) -> some View {
+        Button {
+            HapticManager.shared.lightImpact()
+            action()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 14))
+                    .foregroundStyle(AppColor.inkSoft)
+                    .frame(width: 22)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(AppFont.body(15))
+                        .foregroundStyle(AppColor.ink)
+                    if let detail {
+                        Text(detail)
+                            .font(AppFont.caption(12))
+                            .foregroundStyle(AppColor.inkFaint)
+                    }
+                }
+
+                Spacer(minLength: 0)
+
+                if isLoading {
+                    ProgressView().tint(AppColor.inkFaint)
+                } else {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AppColor.inkFaint)
+                }
+            }
+            .padding(.vertical, 13)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func restore() async {
+        isRestoring = true
+        restoreMessage = nil
+        do {
+            let info = try await Purchases.shared.restorePurchases()
+            appState.updateSubscriptionStatus(customerInfo: info)
+            restoreMessage = info.entitlements.active.isEmpty
+                ? "No previous purchase found on this Apple ID"
+                : nil
+            if !info.entitlements.active.isEmpty { HapticManager.shared.success() }
+        } catch {
+            restoreMessage = "Couldn't restore. Please try again."
+        }
+        isRestoring = false
     }
 }
 

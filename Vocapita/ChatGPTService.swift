@@ -19,6 +19,12 @@ final class ChatGPTService {
     // MARK: - Transcription
 
     func transcribeAudio(from audioURL: URL) async throws -> String {
+        #if DEBUG
+        // Lets the whole UI be built and reviewed before the backend exists.
+        // Release builds always throw .proxyNotConfigured instead — a shipped
+        // app must never invent a transcript.
+        if !Config.isProxyConfigured { return try await SampleContent.transcript() }
+        #endif
         guard Config.isProxyConfigured else { throw ChatGPTError.proxyNotConfigured }
 
         let audioData: Data
@@ -56,6 +62,11 @@ final class ChatGPTService {
                   for platform: SocialMediaPlatform,
                   tone: CaptionTone = .auto,
                   topics: [String] = []) async throws -> GeneratedText {
+        #if DEBUG
+        if !Config.isProxyConfigured {
+            return try await SampleContent.generated(for: platform, tone: tone)
+        }
+        #endif
         guard Config.isProxyConfigured else { throw ChatGPTError.proxyNotConfigured }
 
         let url = URL(string: Config.proxyBaseURL + Config.captionEndpoint)!
@@ -247,3 +258,66 @@ private extension String {
         return String(trimmed.dropFirst().dropLast())
     }
 }
+
+
+#if DEBUG
+/// Canned content for building the UI before the backend is deployed.
+///
+/// Compiled out of release builds entirely. If this ever ships, the app would
+/// be showing people writing they did not ask for, so it stays behind #if DEBUG
+/// and never gains a runtime flag.
+enum SampleContent {
+
+    static func transcript() async throws -> String {
+        try await Task.sleep(for: .seconds(1.2))
+        return "Just got back from the best morning walk down by the river. No podcast, no phone, just walking. I should really start doing this every day."
+    }
+
+    static func generated(for platform: SocialMediaPlatform,
+                          tone: CaptionTone) async throws -> GeneratedText {
+        try await Task.sleep(for: .seconds(1.4))
+
+        switch platform.outputKind {
+        case .email:
+            return GeneratedText(
+                subject: "Quick note on the morning walk idea",
+                body: """
+                Hi there,
+
+                I wanted to share something small that has made a real difference this week. I have started walking down by the river first thing, before opening my laptop, and the change in how the rest of the day goes has been hard to ignore.
+
+                No podcast, no phone. Just half an hour of walking.
+
+                Worth a try if your mornings have been feeling as crowded as mine were.
+
+                Best,
+                """
+            )
+
+        case .message:
+            return GeneratedText(
+                subject: nil,
+                body: "Just got back from the best walk by the river ☀️ No phone, no podcast, just walking. Honestly might make it a daily thing."
+            )
+
+        case .caption:
+            let hashtags = platform.recommendedHashtags > 0
+                ? "\n\n#morningwalk #riverside #slowliving #dailyhabits"
+                : ""
+            let opener = tone == .hook
+                ? "The best thing I did today happened before 8am."
+                : "Best decision I made today happened before 8am ☀️"
+            return GeneratedText(
+                subject: nil,
+                body: opener + """
+
+
+                Just a walk by the river. No podcast, no phone. Turns out my head clears up when I stop filling it.
+
+                Small habit, big difference.
+                """ + hashtags
+            )
+        }
+    }
+}
+#endif

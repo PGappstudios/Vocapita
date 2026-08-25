@@ -8,6 +8,7 @@ struct RecordingTabView: View {
     @State private var recordingTime: TimeInterval = 0
     @State private var timer: Timer?
     @State private var showingPlatformPicker = false
+    @State private var levels: [CGFloat] = []
 
     var body: some View {
         NavigationStack {
@@ -40,6 +41,15 @@ struct RecordingTabView: View {
                     .environmentObject(appState)
             }
             .onAppear { voiceRecorder.appState = appState }
+            .onChange(of: voiceRecorder.recordingLevel) { _, level in
+                guard voiceRecorder.isRecording else { return }
+                // Raw power is bunched down at the bottom of the range, so lift
+                // it with a root curve — otherwise normal speech barely moves
+                // the bars and the whole thing looks broken.
+                let shaped = CGFloat(pow(Double(level), 0.45))
+                levels.append(min(max(shaped, 0.04), 1))
+                if levels.count > LiveWaveform.barCount { levels.removeFirst() }
+            }
             .onDisappear {
                 timer?.invalidate()
                 timer = nil
@@ -125,10 +135,15 @@ struct RecordingTabView: View {
     private var statusLine: some View {
         Group {
             if voiceRecorder.isRecording {
-                Text(formatTime(recordingTime))
-                    .font(.system(size: 34, weight: .semibold, design: .rounded))
-                    .foregroundStyle(AppColor.coral)
-                    .monospacedDigit()
+                VStack(spacing: 14) {
+                    LiveWaveform(levels: levels)
+                        .frame(height: 46)
+
+                    Text(formatTime(recordingTime))
+                        .font(.system(size: 30, weight: .semibold, design: .rounded))
+                        .foregroundStyle(AppColor.coral)
+                        .monospacedDigit()
+                }
             } else if voiceRecorder.isTranscribing {
                 Text("Listening back…")
                     .font(AppFont.headline(16))
@@ -211,6 +226,7 @@ struct RecordingTabView: View {
 
         HapticManager.shared.recording()
         timer?.invalidate()
+        levels = []
         voiceRecorder.startRecording()
         recordingTime = 0
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
@@ -227,5 +243,55 @@ struct RecordingTabView: View {
 
     private func formatTime(_ time: TimeInterval) -> String {
         String(format: "%01d:%02d", Int(time) / 60, Int(time) % 60)
+    }
+}
+
+
+// MARK: - Live waveform
+
+/// Real microphone levels, scrolling right to left.
+///
+/// The recorder was already metering; v1.0 just never showed it and displayed a
+/// bare stopwatch instead. Seeing your own voice move the bars is the clearest
+/// possible signal that the app is actually listening.
+struct LiveWaveform: View {
+    static let barCount = 34
+
+    let levels: [CGFloat]
+
+    var body: some View {
+        GeometryReader { geo in
+            let spacing: CGFloat = 4
+            let width = (geo.size.width - spacing * CGFloat(Self.barCount - 1)) / CGFloat(Self.barCount)
+
+            HStack(alignment: .center, spacing: spacing) {
+                ForEach(0..<Self.barCount, id: \.self) { index in
+                    Capsule()
+                        .fill(AppColor.heroGradient)
+                        .frame(width: max(width, 2), height: height(at: index, in: geo.size.height))
+                        .opacity(opacity(at: index))
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .center)
+            .animation(.linear(duration: 0.05), value: levels.count)
+        }
+    }
+
+    /// Bars fill from the right, so the newest sample is always at the leading
+    /// edge of the sound and older ones drift left.
+    private func height(at index: Int, in maxHeight: CGFloat) -> CGFloat {
+        let offset = Self.barCount - levels.count
+        guard index >= offset else { return 3 }
+        let level = levels[index - offset]
+        return max(3, level * maxHeight)
+    }
+
+    /// Older bars fade out, which reads as motion even when someone holds a
+    /// steady note.
+    private func opacity(at index: Int) -> Double {
+        let offset = Self.barCount - levels.count
+        guard index >= offset else { return 0.18 }
+        let age = Double(index - offset) / Double(max(levels.count, 1))
+        return 0.35 + age * 0.65
     }
 }
