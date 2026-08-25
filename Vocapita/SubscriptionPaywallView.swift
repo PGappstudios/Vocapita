@@ -38,6 +38,7 @@ struct SubscriptionPaywallView: View {
             case .loaded:  paywallContent
             }
 
+            topScrim
             closeButton
         }
         .task { await loadOffering() }
@@ -46,15 +47,33 @@ struct SubscriptionPaywallView: View {
     // MARK: - Chrome
 
     private var background: some View {
-        LinearGradient(
-            colors: [
-                Color(red: 0.08, green: 0.07, blue: 0.11),
-                Color(red: 0.16, green: 0.11, blue: 0.14),
-                Color(red: 0.08, green: 0.07, blue: 0.11)
-            ],
-            startPoint: .top, endPoint: .bottom
-        )
+        ZStack {
+            AppColor.background
+
+            // A soft coral bloom behind the header. Enough to mark this as a
+            // moment, without going dark and breaking the app's warmth.
+            RadialGradient(
+                colors: [AppColor.coral.opacity(0.16), AppColor.coral.opacity(0)],
+                center: .topLeading, startRadius: 0, endRadius: 520
+            )
+        }
         .ignoresSafeArea()
+    }
+
+    /// Content scrolling under the status bar collided with the clock. A short
+    /// fade in the background colour hides it without a heavy blur bar.
+    private var topScrim: some View {
+        VStack(spacing: 0) {
+            LinearGradient(
+                colors: [AppColor.background, AppColor.background.opacity(0)],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: 62)
+            .ignoresSafeArea(edges: .top)
+            .allowsHitTesting(false)
+
+            Spacer()
+        }
     }
 
     private var closeButton: some View {
@@ -67,9 +86,10 @@ struct SubscriptionPaywallView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.75))
+                        .foregroundStyle(AppColor.inkSoft)
                         .frame(width: 32, height: 32)
-                        .background(.white.opacity(0.12), in: Circle())
+                        .background(AppColor.surface, in: Circle())
+                        .overlay(Circle().stroke(AppColor.hairline, lineWidth: 1))
                 }
                 .accessibilityLabel("Close")
             }
@@ -80,7 +100,7 @@ struct SubscriptionPaywallView: View {
     }
 
     private var loadingView: some View {
-        ProgressView().tint(.white).scaleEffect(1.3)
+        ProgressView().tint(AppColor.coral).scaleEffect(1.3)
     }
 
     // MARK: - Main content
@@ -110,9 +130,7 @@ struct SubscriptionPaywallView: View {
         VStack(spacing: 14) {
             ZStack {
                 Circle()
-                    .fill(LinearGradient(colors: [Color(red: 1.0, green: 0.42, blue: 0.33),
-                                                  Color(red: 1.0, green: 0.69, blue: 0.13)],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .fill(AppColor.heroGradient)
                     .frame(width: 72, height: 72)
                 Image(systemName: "waveform")
                     .font(.system(size: 32, weight: .semibold))
@@ -121,12 +139,12 @@ struct SubscriptionPaywallView: View {
 
             Text(headline)
                 .font(.system(size: 28, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(AppColor.ink)
                 .multilineTextAlignment(.center)
 
             Text(subheadline)
                 .font(.system(size: 15))
-                .foregroundStyle(.white.opacity(0.65))
+                .foregroundStyle(AppColor.inkSoft)
                 .multilineTextAlignment(.center)
         }
     }
@@ -158,23 +176,23 @@ struct SubscriptionPaywallView: View {
         VStack(spacing: 6) {
             Text("You told us captions cost you")
                 .font(.system(size: 13, weight: .medium, design: .rounded))
-                .foregroundStyle(.white.opacity(0.6))
+                .foregroundStyle(AppColor.inkSoft)
 
             Text("\(appState.estimatedHoursPerYear) hours a year")
                 .font(.system(size: 15, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.75))
-                .strikethrough(true, color: .white.opacity(0.4))
+                .foregroundStyle(AppColor.inkSoft)
+                .strikethrough(true, color: AppColor.inkFaint)
 
             Text("Take back about \(appState.estimatedHoursSaved) of them")
                 .font(.system(size: 22, weight: .bold, design: .rounded))
-                .foregroundStyle(Color(red: 0.55, green: 0.95, blue: 0.6))
+                .foregroundStyle(AppColor.mint)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 18)
         .padding(.horizontal, 16)
-        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.12), lineWidth: 1))
+        .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(AppColor.hairline, lineWidth: 1))
     }
 
     /// Spelling out exactly what happens and when is what removes the hesitation
@@ -184,7 +202,7 @@ struct SubscriptionPaywallView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("HOW YOUR FREE TRIAL WORKS")
                 .font(.system(size: 11, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.45))
+                .foregroundStyle(AppColor.inkFaint)
                 .tracking(0.9)
                 .padding(.bottom, 14)
 
@@ -203,8 +221,8 @@ struct SubscriptionPaywallView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.10), lineWidth: 1))
+        .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(AppColor.hairline, lineWidth: 1))
     }
 
     private func timelineRow(icon: String, title: String, detail: String, isLast: Bool) -> some View {
@@ -214,11 +232,11 @@ struct SubscriptionPaywallView: View {
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 26, height: 26)
-                    .background(Color(red: 1.0, green: 0.48, blue: 0.38), in: Circle())
+                    .background(AppColor.coral, in: Circle())
 
                 if !isLast {
                     Rectangle()
-                        .fill(.white.opacity(0.18))
+                        .fill(AppColor.hairline)
                         .frame(width: 2)
                         .frame(maxHeight: .infinity)
                 }
@@ -228,10 +246,10 @@ struct SubscriptionPaywallView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(AppColor.ink)
                 Text(detail)
                     .font(.system(size: 13, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(AppColor.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.bottom, isLast ? 0 : 12)
@@ -254,17 +272,17 @@ struct SubscriptionPaywallView: View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color(red: 1.0, green: 0.48, blue: 0.38))
+                .foregroundStyle(AppColor.coral)
                 .frame(width: 26, height: 26)
-                .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
+                .background(AppColor.coral.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(AppColor.ink)
                 Text(detail)
                     .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundStyle(AppColor.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -296,7 +314,7 @@ struct SubscriptionPaywallView: View {
             if let errorMessage {
                 Text(errorMessage)
                     .font(.system(size: 13))
-                    .foregroundStyle(Color(red: 1.0, green: 0.55, blue: 0.55))
+                    .foregroundStyle(AppColor.coral)
                     .multilineTextAlignment(.center)
             }
 
@@ -313,12 +331,10 @@ struct SubscriptionPaywallView: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
                 .background(
-                    LinearGradient(colors: [Color(red: 1.0, green: 0.42, blue: 0.33),
-                                            Color(red: 1.0, green: 0.69, blue: 0.13)],
-                                   startPoint: .leading, endPoint: .trailing),
+                    AppColor.heroGradient,
                     in: RoundedRectangle(cornerRadius: 18)
                 )
-                .shadow(color: Color(red: 1.0, green: 0.42, blue: 0.33).opacity(0.4), radius: 16, y: 6)
+                .shadow(color: AppColor.coral.opacity(0.35), radius: 16, y: 6)
             }
             .disabled(isPurchasing || selected == nil)
 
@@ -329,12 +345,12 @@ struct SubscriptionPaywallView: View {
                     Text("No charge today · Cancel any time")
                         .font(.system(size: 12, weight: .medium, design: .rounded))
                 }
-                .foregroundStyle(Color(red: 0.55, green: 0.95, blue: 0.6))
+                .foregroundStyle(AppColor.mint)
             }
 
             Text(renewalDisclosure)
                 .font(.system(size: 11))
-                .foregroundStyle(.white.opacity(0.45))
+                .foregroundStyle(AppColor.inkFaint)
                 .multilineTextAlignment(.center)
 
             HStack(spacing: 18) {
@@ -343,7 +359,7 @@ struct SubscriptionPaywallView: View {
                 Link("Privacy", destination: AppLinks.privacy)
             }
             .font(.system(size: 12))
-            .foregroundStyle(.white.opacity(0.5))
+            .foregroundStyle(AppColor.inkSoft)
         }
         .padding(.horizontal, 24)
         .padding(.top, 12)
@@ -371,28 +387,28 @@ struct SubscriptionPaywallView: View {
         VStack(spacing: 20) {
             Image(systemName: "wifi.exclamationmark")
                 .font(.system(size: 44))
-                .foregroundStyle(.white)
+                .foregroundStyle(AppColor.coral)
 
             Text("Couldn't load plans")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.white)
+                .font(AppFont.title(21))
+                .foregroundStyle(AppColor.ink)
 
             Text("Check your connection and try again.")
-                .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.7))
+                .font(AppFont.body(15))
+                .foregroundStyle(AppColor.inkSoft)
                 .multilineTextAlignment(.center)
 
             Button("Try Again") { Task { await loadOffering() } }
-                .font(.headline)
-                .foregroundStyle(.black)
+                .font(AppFont.headline(16))
+                .foregroundStyle(.white)
                 .padding(.horizontal, 32)
                 .padding(.vertical, 14)
-                .background(.white, in: Capsule())
+                .background(AppColor.heroGradient, in: Capsule())
 
             // Previously an "Exit App" button. Now the user just carries on.
             Button("Continue for now") { onDismiss() }
-                .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.8))
+                .font(AppFont.label(15))
+                .foregroundStyle(AppColor.inkSoft)
         }
         .padding(32)
     }
@@ -505,46 +521,44 @@ private struct PlanCard: View {
         HStack(spacing: 14) {
             Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                 .font(.system(size: 21))
-                .foregroundStyle(isSelected ? Color(red: 1.0, green: 0.48, blue: 0.38)
-                                            : .white.opacity(0.3))
+                .foregroundStyle(isSelected ? AppColor.coral : AppColor.hairline)
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(plan.planTitle)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .foregroundStyle(AppColor.ink)
 
                     if let savingsBadge {
                         Text(savingsBadge)
                             .font(.system(size: 10, weight: .heavy))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(.white)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
-                            .background(Color(red: 0.55, green: 0.95, blue: 0.6), in: Capsule())
+                            .background(AppColor.mint, in: Capsule())
                     }
                 }
 
                 Text(plan.priceSubtitle)
                     .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(AppColor.inkSoft)
             }
 
             Spacer(minLength: 0)
 
             Text(plan.product.localizedPriceString)
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(.white)
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .foregroundStyle(AppColor.ink)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 16)
         .background(
             RoundedRectangle(cornerRadius: 16)
-                .fill(isSelected ? Color.white.opacity(0.12) : Color.white.opacity(0.05))
+                .fill(isSelected ? AppColor.coral.opacity(0.08) : AppColor.surface)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16)
-                .stroke(isSelected ? Color(red: 1.0, green: 0.48, blue: 0.38)
-                                   : Color.white.opacity(0.12),
+                .stroke(isSelected ? AppColor.coral : AppColor.hairline,
                         lineWidth: isSelected ? 2 : 1)
         )
         .contentShape(RoundedRectangle(cornerRadius: 16))
