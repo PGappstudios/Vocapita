@@ -58,7 +58,7 @@ final class AppState: ObservableObject {
     /// user reaches the "it wrote my caption" moment before being asked to pay.
     @Published var freeGenerationsUsed: Int = 0
 
-    static let freeGenerationLimit = 3
+    static let freeGenerationLimit = 5
 
     /// What the user told us during onboarding. Feeds the caption prompt so the
     /// output sounds like their niche instead of generic marketing filler.
@@ -205,7 +205,7 @@ final class AppState: ObservableObject {
     }
 
     /// Call after a generation actually succeeds — never on failure, so a
-    /// network error doesn't silently burn one of the three free tries.
+    /// network error doesn't silently burn one of the free tries.
     func consumeFreeGeneration() {
         guard !isSubscriber else { return }
         freeGenerationsUsed += 1

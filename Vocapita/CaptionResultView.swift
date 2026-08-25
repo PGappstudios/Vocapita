@@ -379,7 +379,7 @@ struct CaptionResultView: View {
                     self.showingBackTranslation = false
 
                     // Consume a free credit only on success, so a network error
-                    // never silently burns one of the three free tries.
+                    // never silently burns one of the free tries.
                     appState.consumeFreeGeneration()
                     appState.recordSuccessfulGeneration()
                     HapticManager.shared.success()

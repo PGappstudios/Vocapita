@@ -28,6 +28,7 @@ struct SettingsView: View {
                         themeCard
                         preferencesCard
                         aboutCard
+                        studioCard
                     }
                     .padding(.horizontal, Metric.gutter)
                     .padding(.top, 4)
@@ -207,20 +208,51 @@ struct SettingsView: View {
                 }
                 .padding(.vertical, 13)
 
-                divider
-
-                HStack {
-                    Text("Made by")
-                        .font(AppFont.body(15))
-                        .foregroundStyle(AppColor.ink)
-                    Spacer()
-                    Text("PG App Studios")
-                        .font(AppFont.body(15))
-                        .foregroundStyle(AppColor.inkFaint)
-                }
-                .padding(.vertical, 13)
             }
         }
+    }
+
+    // MARK: - Studio
+
+    /// Sits at the very end, where someone who has read this far is someone who
+    /// likes the app. That is the only worthwhile moment to mention the others.
+    private var studioCard: some View {
+        Link(destination: AppLinks.studio) {
+            VStack(spacing: 12) {
+                BrandMark(size: 48)
+
+                VStack(spacing: 4) {
+                    Text("PG App Studios")
+                        .font(AppFont.headline(17))
+                        .foregroundStyle(AppColor.ink)
+
+                    Text("A small studio in Portugal making apps for everyday life.")
+                        .font(AppFont.body(14))
+                        .foregroundStyle(AppColor.inkSoft)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                HStack(spacing: 6) {
+                    Text("See our other apps")
+                        .font(AppFont.label(15))
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 11, weight: .bold))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 11)
+                .background(AppColor.heroGradient, in: Capsule())
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 24)
+            .padding(.horizontal, 20)
+            .background(AppColor.surface, in: RoundedRectangle(cornerRadius: Metric.cardRadius))
+            .overlay(RoundedRectangle(cornerRadius: Metric.cardRadius)
+                .stroke(AppColor.hairline, lineWidth: 1))
+        }
+        .buttonStyle(BouncyButtonStyle())
     }
 
     // MARK: - Pieces

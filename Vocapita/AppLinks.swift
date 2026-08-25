@@ -18,4 +18,6 @@ enum AppLinks {
     static let manageSubscription = URL(string: "https://apps.apple.com/account/subscriptions")!
 
     static let support = URL(string: "mailto:pgmetastudios@gmail.com?subject=Voice%20to%20Caption")!
+
+    static let studio = URL(string: "https://www.pgappstudios.com/")!
 }

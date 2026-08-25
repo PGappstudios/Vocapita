@@ -154,7 +154,9 @@ struct SubscriptionPaywallView: View {
     private var headline: String {
         let name = appState.userName.isEmpty ? "" : ", \(appState.userName)"
         switch appState.paywallTrigger {
-        case .outOfCredits:    return "That's your three free ones\(name)"
+        // Reads the constant rather than spelling the number out, so changing
+        // the allowance can never leave the copy lying.
+        case .outOfCredits:    return "That's your \(AppState.freeGenerationLimit) free ones\(name)"
         case .userTapped:      return "Go unlimited"
         case .afterOnboarding: return "Ready when you are\(name)"
         }

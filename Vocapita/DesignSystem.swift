@@ -241,3 +241,54 @@ struct FlowLayout: Layout {
         }
     }
 }
+
+// MARK: - Brand mark
+
+/// The app icon, drawn rather than shipped as an image.
+///
+/// Uses the same 512-unit geometry as `logo-design/make_icon.py`, so the icon
+/// on the home screen and the mark inside the app cannot drift apart. It also
+/// means the mark recolours with the palette instead of being baked into a PNG
+/// — the old `VocapitaLogo` asset was still purple long after the app wasn't.
+struct BrandMark: View {
+    var size: CGFloat = 44
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.225)
+                .fill(AppColor.heroGradient)
+
+            // Filled even-odd, so the waveform bars punch back through to the
+            // gradient rather than being drawn on top of it.
+            BubbleWaveShape()
+                .fill(AppColor.background, style: FillStyle(eoFill: true))
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+private struct BubbleWaveShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let s = min(rect.width, rect.height) / 512
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * s, y: y * s) }
+
+        var path = Path()
+
+        path.addRoundedRect(in: CGRect(x: 96 * s, y: 112 * s, width: 320 * s, height: 256 * s),
+                            cornerSize: CGSize(width: 72 * s, height: 72 * s))
+
+        path.move(to: p(196, 336))
+        path.addLine(to: p(182, 418))
+        path.addQuadCurve(to: p(194, 423), control: p(180, 430))
+        path.addLine(to: p(278, 354))
+        path.closeSubpath()
+
+        for (x, y, h) in [(169.0, 216.0, 48.0), (207.0, 194.0, 92.0), (245.0, 174.0, 132.0),
+                          (283.0, 194.0, 92.0), (321.0, 216.0, 48.0)] {
+            path.addRoundedRect(in: CGRect(x: x * s, y: y * s, width: 22 * s, height: h * s),
+                                cornerSize: CGSize(width: 11 * s, height: 11 * s))
+        }
+
+        return path
+    }
+}
