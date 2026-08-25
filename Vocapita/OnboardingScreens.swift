@@ -777,8 +777,10 @@ struct OnboardingWhatItWritesStep: View {
          [.instagram, .tiktok, .facebook, .twitter, .threads, .reddit]),
         ("Messages", "Short, human, no corporate stiffness.", "bubble.left.and.bubble.right.fill",
          [.whatsapp, .iosMessages]),
-        ("Emails", "Subject line written for you, body ready to send.", "envelope.fill",
-         [.email, .linkedin, .slack, .microsoftTeams])
+        ("Emails and work", "Subject line written for you, body ready to send.", "envelope.fill",
+         [.email, .linkedin, .slack, .microsoftTeams]),
+        ("Listings and shops", "Describe it once, sell it in every country you ship to.", "tag.fill",
+         [.productListing, .pinterest, .googleBusiness])
     ]
 
     var body: some View {
@@ -790,7 +792,7 @@ struct OnboardingWhatItWritesStep: View {
                         .foregroundStyle(AppColor.ink)
                         .padding(.top, 14)
 
-                    Text("Talk once. We'll write it for wherever it's going — 12 places in all.")
+                    Text("Talk once. We'll write it for wherever it's going — \(SocialMediaPlatform.allCases.count) places in all.")
                         .font(AppFont.body(16))
                         .foregroundStyle(AppColor.inkSoft)
                         .lineSpacing(3)
@@ -860,7 +862,8 @@ struct OnboardingFeatureShowcaseStep: View {
 
     private let features: [(String, String, String)] = [
         ("globe",                "Speak any language",   "99+ languages, detected automatically."),
-        ("square.grid.2x2.fill", "12 destinations",      "Instagram, TikTok, X, LinkedIn, email and more."),
+        ("square.grid.2x2.fill", "\(SocialMediaPlatform.allCases.count) destinations",
+         "Instagram, TikTok, X, LinkedIn, YouTube, email and more."),
         ("slider.horizontal.3",  "Pick the tone",        "Funny, professional, story, hook — your call."),
         ("pencil",               "Edit anything",        "Change a word before you send it. Right there."),
         ("arrow.clockwise",      "Don't like it?",       "One tap writes you a completely different one."),
