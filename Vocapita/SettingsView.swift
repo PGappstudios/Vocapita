@@ -296,166 +296,103 @@ struct SettingsView: View {
     }
 }
 
+/// Links out to the real documents rather than restating them.
+///
+/// v1.0 carried four sections of policy prose written into the app. The moment
+/// the hosted policy is edited, that copy is wrong — and the App Store listing
+/// points at the hosted one, so the two would disagree in public.
 struct TermsAndPoliciesView: View {
     @Environment(\.dismiss) private var dismiss
-    
+
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 32) {
-                    // Header
+            ZStack {
+                AppColor.background.ignoresSafeArea()
+
+                ScrollView(showsIndicators: false) {
                     VStack(spacing: 16) {
-                        Image(systemName: "doc.text.fill")
-                            .font(.system(size: 60))
-                            .foregroundColor(.blue)
-                        
-                        Text("Terms & Policies")
-                            .font(.largeTitle)
-                            .fontWeight(.bold)
-                            .foregroundColor(.primary)
-                        
-                        Text("Please review our terms of service and privacy policy")
-                            .font(.body)
-                            .foregroundColor(.secondary)
+                        plainEnglish
+
+                        Card {
+                            VStack(spacing: 0) {
+                                linkRow("doc.text", "Terms of Use", AppLinks.terms)
+                                Rectangle().fill(AppColor.hairline).frame(height: 1)
+                                linkRow("hand.raised", "Privacy Policy", AppLinks.privacy)
+                                Rectangle().fill(AppColor.hairline).frame(height: 1)
+                                linkRow("creditcard", "Manage subscription", AppLinks.manageSubscription)
+                                Rectangle().fill(AppColor.hairline).frame(height: 1)
+                                linkRow("envelope", "Contact us", AppLinks.support)
+                            }
+                        }
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.bottom, 20)
-                    
-                    // Sections
-                    termsSection
-                    privacySection
-                    refundSection
-                    contactSection
+                    .padding(.horizontal, Metric.gutter)
+                    .padding(.top, 6)
+                    .padding(.bottom, 28)
                 }
-                .padding(20)
             }
-            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 20) }
-            .background(
-                LinearGradient(
-                    colors: [
-                        Color.blue.opacity(0.1),
-                        Color.purple.opacity(0.1),
-                        Color.clear
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
-            )
-            .overlay(alignment: .topTrailing) {
-                Button(action: {
-                    dismiss()
-                }) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title2)
-                        .foregroundColor(.secondary)
+            .navigationTitle("Terms & privacy")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                        .font(AppFont.headline(15))
+                        .foregroundStyle(AppColor.coral)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
-                .padding(.top, 60)
-                .padding(.trailing, 20)
-                .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
             }
         }
     }
-    
-    private var termsSection: some View {
-        PolicySection(
-            title: "Terms of Service",
-            icon: "doc.text.fill",
-            iconColor: .blue,
-            content: """
-            By using Vocapita, you agree to these terms. The app provides voice-to-text transcription services with optional premium features.
-            
-            You are responsible for the content you transcribe and must comply with applicable laws. We reserve the right to modify these terms with notice.
-            """
-        )
-    }
-    
-    private var privacySection: some View {
-        PolicySection(
-            title: "Privacy Policy",
-            icon: "lock.shield.fill",
-            iconColor: .green,
-            content: """
-            Your privacy is important to us. Voice recordings are processed locally when possible and securely transmitted for transcription.
-            
-            We collect minimal data necessary for app functionality and never share personal information with third parties without consent.
-            """
-        )
-    }
-    
-    private var refundSection: some View {
-        PolicySection(
-            title: "Refund Policy",
-            icon: "creditcard.fill",
-            iconColor: .orange,
-            content: """
-            Subscriptions can be cancelled anytime through your App Store account settings. Refunds are handled according to Apple's standard refund policy.
-            
-            For questions about billing or refunds, contact Apple Support or reach out to us directly.
-            """
-        )
-    }
-    
-    private var contactSection: some View {
-        PolicySection(
-            title: "Contact Us",
-            icon: "envelope.fill",
-            iconColor: .purple,
-            content: """
-            Questions about these terms or our app? We'd love to hear from you.
-            
-            Email: support@vocapita.com
-            Website: vocapita.com
-            """
-        )
-    }
-    
-    private func getCurrentDate() -> String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .long
-        return formatter.string(from: Date())
-    }
-}
 
-struct PolicySection: View {
-    let title: String
-    let icon: String
-    let iconColor: Color
-    let content: String
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+    /// A plain summary of what actually happens to a recording. Not a
+    /// substitute for the policy — just the part people actually wonder about.
+    private var plainEnglish: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("In plain English")
+                    .font(AppFont.headline(16))
+                    .foregroundStyle(AppColor.ink)
+
+                bullet("Your recording is sent to our server, turned into text, and deleted. We don't keep the audio.")
+                bullet("Your captions are stored on this phone only. Deleting the app deletes them.")
+                bullet("We don't need an account, and we don't sell anything to anyone.")
+            }
+        }
+    }
+
+    private func bullet(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 9) {
+            Circle()
+                .fill(AppColor.coral)
+                .frame(width: 5, height: 5)
+                .padding(.top, 7)
+
+            Text(text)
+                .font(AppFont.body(14))
+                .foregroundStyle(AppColor.inkSoft)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func linkRow(_ icon: String, _ title: String, _ url: URL) -> some View {
+        Link(destination: url) {
             HStack(spacing: 12) {
                 Image(systemName: icon)
-                    .font(.title2)
-                    .foregroundColor(iconColor)
-                
+                    .font(.system(size: 14))
+                    .foregroundStyle(AppColor.inkSoft)
+                    .frame(width: 22)
+
                 Text(title)
-                    .font(.title2)
-                    .fontWeight(.bold)
-                    .foregroundColor(.primary)
-                
-                Spacer()
+                    .font(AppFont.body(15))
+                    .foregroundStyle(AppColor.ink)
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(AppColor.inkFaint)
             }
-            
-            Text(content)
-                .font(.body)
-                .foregroundColor(.secondary)
-                .lineLimit(nil)
-                .multilineTextAlignment(.leading)
+            .padding(.vertical, 14)
+            .contentShape(Rectangle())
         }
-        .padding(24)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(.linearGradient(
-                    colors: [.white.opacity(0.3), .clear],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ))
-        )
     }
 }

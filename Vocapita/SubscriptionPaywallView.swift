@@ -27,8 +27,6 @@ struct SubscriptionPaywallView: View {
     private enum LoadState { case loading, loaded, failed }
 
     // Update these to your real URLs before shipping.
-    private let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
-    private let privacyURL = URL(string: "https://www.pgappstudios.com/privacy")!
 
     var body: some View {
         ZStack {
@@ -341,8 +339,8 @@ struct SubscriptionPaywallView: View {
 
             HStack(spacing: 18) {
                 Button("Restore") { Task { await restore() } }
-                Link("Terms", destination: termsURL)
-                Link("Privacy", destination: privacyURL)
+                Link("Terms", destination: AppLinks.terms)
+                Link("Privacy", destination: AppLinks.privacy)
             }
             .font(.system(size: 12))
             .foregroundStyle(.white.opacity(0.5))
