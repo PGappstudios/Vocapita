@@ -108,6 +108,7 @@ struct RecordingTabView: View {
             .padding(.vertical, 6)
             .background(AppColor.heroGradient, in: Capsule())
         }
+        .accessibilityLabel("\(appState.remainingFreeGenerations) free captions left. Opens subscription options.")
     }
 
     /// Press and hold, like a voice note. v1.0 used tap-to-start / tap-to-stop,
@@ -148,6 +149,9 @@ struct RecordingTabView: View {
                 }
         )
         .disabled(voiceRecorder.isTranscribing)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(voiceRecorder.isRecording ? "Recording. Release to stop." : "Record")
+        .accessibilityHint("Touch and hold, then speak. Let go when you are done.")
     }
 
     private var statusLine: some View {

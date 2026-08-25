@@ -251,6 +251,8 @@ struct FlowLayout: Layout {
 /// means the mark recolours with the palette instead of being baked into a PNG
 /// — the old `VocapitaLogo` asset was still purple long after the app wasn't.
 struct BrandMark: View {
+    // Decorative — announcing "Voice to Caption logo" on every screen is noise
+    // for a VoiceOver user, not information.
     var size: CGFloat = 44
 
     var body: some View {
@@ -264,6 +266,7 @@ struct BrandMark: View {
                 .fill(AppColor.background, style: FillStyle(eoFill: true))
         }
         .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 

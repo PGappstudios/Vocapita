@@ -117,6 +117,9 @@ struct CaptionResultView: View {
             .overlay(RoundedRectangle(cornerRadius: 13).stroke(AppColor.hairline, lineWidth: 1))
         }
         .buttonStyle(BouncyButtonStyle())
+        .accessibilityLabel(language == .auto
+            ? "Post language: same as spoken. Change it."
+            : "Post language: \(language.nativeName). Change it.")
         .padding(.horizontal, Metric.gutter)
         .padding(.top, 8)
     }
@@ -210,6 +213,7 @@ struct CaptionResultView: View {
 
                 // Editable in place — no separate "edit mode" to discover.
                 TextEditor(text: $body_)
+                    .accessibilityLabel("Your \(platform.outputKind.noun), editable")
                     .font(AppFont.body(17))
                     .foregroundStyle(AppColor.ink)
                     .scrollContentBackground(.hidden)
