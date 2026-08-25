@@ -506,12 +506,26 @@ struct SocialMediaIconView: View {
         self.size = size
     }
     
+    /// True when the platform draws its own complete mark — a logo image, or a
+    /// shape that already carries its own background. Those must NOT get a
+    /// coloured disc behind them: the result was a logo sitting on a circle
+    /// sitting on a card, three stacked layers with a glow around them.
+    private var drawsOwnBackground: Bool {
+        switch platform {
+        case .facebook, .instagram, .twitter, .threads, .tiktok, .linkedin, .reddit:
+            return true
+        case .slack, .email, .iosMessages, .microsoftTeams, .whatsapp:
+            return false
+        }
+    }
+
     var body: some View {
         ZStack {
-            Circle()
-                .fill(platform.primaryColor)
-                .frame(width: size, height: size)
-                .shadow(color: platform.primaryColor.opacity(0.3), radius: 4, x: 0, y: 2)
+            if !drawsOwnBackground {
+                Circle()
+                    .fill(platform.primaryColor)
+                    .frame(width: size, height: size)
+            }
             
             // Use custom logo images from Assets
             switch platform {

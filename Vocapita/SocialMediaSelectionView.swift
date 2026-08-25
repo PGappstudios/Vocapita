@@ -12,7 +12,8 @@ struct SocialMediaSelectionView: View {
 
     @State private var selectedPlatform: SocialMediaPlatform?
 
-    private let columns = [GridItem(.adaptive(minimum: 96), spacing: 12)]
+    // Four across, like a home screen. The logos are the buttons.
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
 
     var body: some View {
         NavigationStack {
@@ -65,7 +66,7 @@ struct SocialMediaSelectionView: View {
                 .foregroundStyle(AppColor.inkFaint)
                 .tracking(0.9)
 
-            LazyVGrid(columns: columns, spacing: 12) {
+            LazyVGrid(columns: columns, spacing: 18) {
                 ForEach(platforms) { platform in
                     PlatformTile(platform: platform) { select(platform) }
                 }
@@ -88,25 +89,27 @@ struct SocialMediaSelectionView: View {
     }
 }
 
+/// No card. Each logo is already a self-contained button shape, so wrapping it
+/// in another rounded rectangle read as a button on top of a button.
 private struct PlatformTile: View {
     let platform: SocialMediaPlatform
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 9) {
-                SocialMediaIconView(platform: platform, size: 40)
+            VStack(spacing: 7) {
+                SocialMediaIconView(platform: platform, size: 52)
+                    .frame(width: 58, height: 58)
 
                 Text(platform.displayName)
-                    .font(AppFont.label(13))
-                    .foregroundStyle(AppColor.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .font(AppFont.caption(12))
+                    .foregroundStyle(AppColor.inkSoft)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(AppColor.hairline, lineWidth: 1))
+            .contentShape(Rectangle())
         }
         .buttonStyle(BouncyButtonStyle())
     }
