@@ -61,7 +61,8 @@ final class ChatGPTService {
     func generate(from text: String,
                   for platform: SocialMediaPlatform,
                   tone: CaptionTone = .auto,
-                  topics: [String] = []) async throws -> GeneratedText {
+                  topics: [String] = [],
+                  language: OutputLanguage = .auto) async throws -> GeneratedText {
         #if DEBUG
         if !Config.isProxyConfigured {
             return try await SampleContent.generated(for: platform, tone: tone)
@@ -79,7 +80,8 @@ final class ChatGPTService {
                            platform: platform.rawValue,
                            kind: platform.outputKind.rawValue,
                            tone: tone.rawValue,
-                           topics: topics)
+                           topics: topics,
+                           language: language.promptName)
         )
 
         let data = try await perform(request)
@@ -174,6 +176,7 @@ private struct CaptionRequest: Encodable {
     let kind: String
     let tone: String
     let topics: [String]
+    let language: String
 }
 
 private struct CaptionResponse: Decodable {

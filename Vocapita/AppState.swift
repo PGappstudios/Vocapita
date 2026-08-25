@@ -70,6 +70,10 @@ final class AppState: ObservableObject {
     /// the paywall can close with *their* number instead of a generic pitch.
     @Published var estimatedHoursPerYear: Int = 0
 
+    /// The language finished posts are written in — independent of what the
+    /// user speaks, so a Portuguese speaker can post to an English audience.
+    @Published var outputLanguage: OutputLanguage = .auto
+
     private let hasCompletedOnboardingKey = "hasCompletedOnboarding"
     private let currentThemeKey = "currentTheme"
     private let freeGenerationsUsedKey = "freeGenerationsUsed"
@@ -79,6 +83,7 @@ final class AppState: ObservableObject {
     private let primaryPlatformKey = "primaryPlatform"
     private let userNameKey = "userName"
     private let estimatedHoursKey = "estimatedHoursPerYear"
+    private let outputLanguageKey = "outputLanguage"
 
     init() {
         loadUserPreferences()
@@ -113,6 +118,11 @@ final class AppState: ObservableObject {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         userName = trimmed
         UserDefaults.standard.set(trimmed, forKey: userNameKey)
+    }
+
+    func setOutputLanguage(_ language: OutputLanguage) {
+        outputLanguage = language
+        UserDefaults.standard.set(language.rawValue, forKey: outputLanguageKey)
     }
 
     func saveTimeEstimate(hoursPerYear: Int) {
@@ -171,6 +181,14 @@ final class AppState: ObservableObject {
         userTopics = UserDefaults.standard.stringArray(forKey: userTopicsKey) ?? []
         userName = UserDefaults.standard.string(forKey: userNameKey) ?? ""
         estimatedHoursPerYear = UserDefaults.standard.integer(forKey: estimatedHoursKey)
+        if let raw = UserDefaults.standard.string(forKey: outputLanguageKey),
+           let saved = OutputLanguage(rawValue: raw) {
+            outputLanguage = saved
+        } else {
+            // First launch: guess from the phone's own language rather than
+            // making the user choose before they've seen anything.
+            outputLanguage = .deviceDefault
+        }
         if let raw = UserDefaults.standard.string(forKey: primaryPlatformKey) {
             primaryPlatform = SocialMediaPlatform(rawValue: raw)
         }

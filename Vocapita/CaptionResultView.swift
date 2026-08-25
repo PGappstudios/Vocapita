@@ -22,6 +22,8 @@ struct CaptionResultView: View {
     @State private var errorMessage: String?
     @State private var selectedTone: CaptionTone = .auto
     @State private var showingShareSheet = false
+    @State private var showingLanguagePicker = false
+    @State private var language: OutputLanguage = .auto
     @State private var didCopy = false
     @FocusState private var isEditing: Bool
 
@@ -34,6 +36,7 @@ struct CaptionResultView: View {
                 AppColor.background.ignoresSafeArea()
 
                 VStack(spacing: 0) {
+                    languageBar
                     toneStrip
 
                     if isGenerating {
@@ -65,11 +68,54 @@ struct CaptionResultView: View {
                     }
                 }
             }
-            .task { if result == nil { generate() } }
+            .task {
+                if result == nil {
+                    language = appState.outputLanguage
+                    generate()
+                }
+            }
+            .sheet(isPresented: $showingLanguagePicker) {
+                LanguagePickerView(selected: language) { picked in
+                    language = picked
+                    appState.setOutputLanguage(picked)
+                    generate()
+                }
+            }
             .sheet(isPresented: $showingShareSheet) {
                 ShareSheet(items: [outputForCopying])
             }
         }
+    }
+
+    /// The output language sits above the tone, because it is the bigger
+    /// decision: a Portuguese speaker writing for an English audience cares
+    /// about this far more than whether the caption is funny or not.
+    private var languageBar: some View {
+        Button {
+            HapticManager.shared.lightImpact()
+            showingLanguagePicker = true
+        } label: {
+            HStack(spacing: 8) {
+                Text(language.flag).font(.system(size: 15))
+
+                Text(language == .auto ? "Same language I spoke" : "Writing in \(language.shortLabel)")
+                    .font(AppFont.label(14))
+                    .foregroundStyle(AppColor.ink)
+
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(AppColor.inkFaint)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 13))
+            .overlay(RoundedRectangle(cornerRadius: 13).stroke(AppColor.hairline, lineWidth: 1))
+        }
+        .buttonStyle(BouncyButtonStyle())
+        .padding(.horizontal, Metric.gutter)
+        .padding(.top, 8)
     }
 
     // MARK: - Tone
@@ -231,7 +277,8 @@ struct CaptionResultView: View {
                     from: transcribedText,
                     for: platform,
                     tone: selectedTone,
-                    topics: appState.userTopics
+                    topics: appState.userTopics,
+                    language: language
                 )
 
                 await MainActor.run {

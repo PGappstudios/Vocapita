@@ -21,6 +21,7 @@ final class OnboardingModel: ObservableObject {
     @Published var blockers: Set<String> = []
     @Published var topics: Set<String> = []
     @Published var platform: SocialMediaPlatform?
+    @Published var language: OutputLanguage = .deviceDefault
     @Published var goal: String?
 
     // Act 3

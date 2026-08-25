@@ -12,8 +12,9 @@ import SwiftUI
 struct OnboardingView: View {
     @EnvironmentObject var appState: AppState
     @StateObject private var model = OnboardingModel()
+    @State private var showingLanguagePicker = false
 
-    private let lastStep = 26
+    private let lastStep = 27
 
     var body: some View {
         ZStack {
@@ -31,6 +32,9 @@ struct OnboardingView: View {
             }
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.9), value: model.step)
+        .sheet(isPresented: $showingLanguagePicker) {
+            LanguagePickerView(selected: model.language) { model.language = $0 }
+        }
     }
 
     // MARK: - Chrome
@@ -83,23 +87,24 @@ struct OnboardingView: View {
         case 10: blockersReflection
         case 11: topicsStep
         case 12: platformStep
-        case 13: goalStep
-        case 14: finalReflection
+        case 13: languageStep
+        case 14: goalStep
+        case 15: finalReflection
 
         // ── Act 2: the climax ────────────────────────────────────────────
-        case 15: climaxIntro
-        case 16: OnboardingDemoStep(model: model) { advance() }
-        case 17: celebration
+        case 16: climaxIntro
+        case 17: OnboardingDemoStep(model: model) { advance() }
+        case 18: celebration
 
         // ── Act 3: the conclusion ────────────────────────────────────────
-        case 18: OnboardingLoadingStep(name: model.firstName) { advance() }
-        case 19: personalSummary
-        case 20: OnboardingDailyLifeStep(name: model.firstName) { advance() }
-        case 21: OnboardingAdvantagesStep { advance() }
-        case 22: OnboardingFeatureShowcaseStep { advance() }
-        case 23: commitmentStep
-        case 24: commitmentAffirmation
-        case 25: notificationsStep
+        case 19: OnboardingLoadingStep(name: model.firstName) { advance() }
+        case 20: personalSummary
+        case 21: OnboardingDailyLifeStep(name: model.firstName) { advance() }
+        case 22: OnboardingAdvantagesStep { advance() }
+        case 23: OnboardingFeatureShowcaseStep { advance() }
+        case 24: commitmentStep
+        case 25: commitmentAffirmation
+        case 26: notificationsStep
         default: finalSnapshot
         }
     }
@@ -114,6 +119,7 @@ struct OnboardingView: View {
         appState.saveProfile(topics: Array(model.topics), primaryPlatform: model.platform)
         appState.saveName(model.name)
         appState.saveTimeEstimate(hoursPerYear: model.hoursPerYear)
+        appState.setOutputLanguage(model.language)
         appState.completeOnboarding()
     }
 
@@ -355,6 +361,51 @@ struct OnboardingView: View {
                     ChoiceChip(title: option.displayName, isSelected: model.platform == option) {
                         model.platform = option
                     }
+                }
+            }
+        }
+    }
+
+    /// Asked separately from "where do you post", because the two are genuinely
+    /// independent — plenty of people speak one language and post in another to
+    /// reach a bigger audience. Most users never think to look for this in
+    /// settings, so it is offered once, here.
+    private var languageStep: some View {
+        QuestionScreen(
+            emoji: "🌍",
+            title: "What language should your posts be in?",
+            subtitle: "You can still talk in any language you like — this is just what comes out.",
+            canContinue: true,
+            onContinue: advance
+        ) {
+            VStack(alignment: .leading, spacing: 14) {
+                FlowLayout(spacing: 10) {
+                    ForEach(OutputLanguage.popular) { option in
+                        ChoiceChip(title: "\(option.flag)  \(option.shortLabel)",
+                                   isSelected: model.language == option) {
+                            model.language = option
+                        }
+                    }
+                }
+
+                Button {
+                    HapticManager.shared.lightImpact()
+                    showingLanguagePicker = true
+                } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .semibold))
+                        Text("See all languages").font(AppFont.label(15))
+                    }
+                    .foregroundStyle(AppColor.coral)
+                }
+
+                if !OutputLanguage.popular.contains(model.language) {
+                    Text("\(model.language.flag)  \(model.language.nativeName)")
+                        .font(AppFont.label(15))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 11)
+                        .background(Capsule().fill(AppColor.heroGradient))
                 }
             }
         }

@@ -10,6 +10,7 @@ struct SettingsView: View {
     @EnvironmentObject var appState: AppState
 
     @State private var showingTermsAndPolicies = false
+    @State private var showingLanguagePicker = false
     @State private var showingResetAlert = false
     @State private var isRestoring = false
     @State private var restoreMessage: String?
@@ -36,6 +37,11 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.large)
             .sheet(isPresented: $showingTermsAndPolicies) { TermsAndPoliciesView() }
+            .sheet(isPresented: $showingLanguagePicker) {
+                LanguagePickerView(selected: appState.outputLanguage) {
+                    appState.setOutputLanguage($0)
+                }
+            }
             .alert("Start over?", isPresented: $showingResetAlert) {
                 Button("Cancel", role: .cancel) { }
                 Button("Start over", role: .destructive) { appState.resetOnboarding() }
@@ -151,6 +157,15 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 cardTitle("General", icon: "slider.horizontal.3")
                     .padding(.bottom, 8)
+
+                row(icon: "globe", title: "Post language",
+                    detail: appState.outputLanguage == .auto
+                        ? "Same language you speak"
+                        : appState.outputLanguage.nativeName) {
+                    showingLanguagePicker = true
+                }
+
+                divider
 
                 row(icon: "arrow.counterclockwise", title: "Restore purchases",
                     detail: restoreMessage, isLoading: isRestoring) {
