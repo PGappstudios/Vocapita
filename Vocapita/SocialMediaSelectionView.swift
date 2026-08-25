@@ -1,185 +1,107 @@
 import SwiftUI
-import RevenueCat
-import RevenueCatUI
-import Foundation
 
+/// Pick where you're posting.
+///
+/// The platform the user chose during onboarding is pinned to the top under
+/// "Your usual", so the common case is one tap instead of hunting a grid.
 struct SocialMediaSelectionView: View {
     let transcribedText: String
+
     @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) private var dismiss
+
     @State private var selectedPlatform: SocialMediaPlatform?
-    @State private var showingCaptionResult = false
-    @State private var showingHardPaywall = false
-    
-    let columns = [
-        GridItem(.flexible(), spacing: 16),
-        GridItem(.flexible(), spacing: 16),
-        GridItem(.flexible(), spacing: 16)
-    ]
-    
+
+    private let columns = [GridItem(.adaptive(minimum: 96), spacing: 12)]
+
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
-                headerSection
-                
-                ScrollView {
-                    LazyVGrid(columns: columns, spacing: 16) {
-                        ForEach(SocialMediaPlatform.allCases) { platform in
-                            SocialMediaCardView(platform: platform) {
-                                HapticManager.shared.selection()
-                                handlePlatformSelection(platform)
-                            }
+            ZStack {
+                AppColor.background.ignoresSafeArea()
+
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 22) {
+                        if let usual = appState.primaryPlatform {
+                            section("YOUR USUAL", platforms: [usual])
                         }
+
+                        section("EVERYWHERE ELSE", platforms: others)
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, Metric.gutter)
                     .padding(.top, 8)
+                    .padding(.bottom, 28)
                 }
-                
-                Spacer()
             }
-            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 0) }
-            .background(appState.backgroundGradient.ignoresSafeArea())
-            .navigationTitle("Choose Platform")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Where to?")
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("Choose Platform")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundColor(.primary)
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Close") { dismiss() }
+                        .font(AppFont.label(15))
+                        .foregroundStyle(AppColor.inkSoft)
                 }
             }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Cancel") {
-                        HapticManager.shared.lightImpact()
-                        dismiss()
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20)
-                            .stroke(.linearGradient(
-                                colors: [.white.opacity(0.3), .clear],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ))
-                    )
-                    .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
-                }
+            .sheet(item: $selectedPlatform) { platform in
+                CaptionResultView(transcribedText: transcribedText, platform: platform)
+                    .environmentObject(appState)
             }
-        }
-        .sheet(item: $selectedPlatform) { platform in
-            CaptionResultView(
-                transcribedText: transcribedText,
-                platform: platform
-            )
-            .environmentObject(appState)
-        }
-        .fullScreenCover(isPresented: $showingHardPaywall) {
-            SubscriptionPaywallView(
-                onSubscribe: { customerInfo in
-                    appState.updateSubscriptionStatus(customerInfo: customerInfo)
-                    showingHardPaywall = false
-                    // After subscribing, continue with the last selected platform if any
-                    if selectedPlatform != nil {
-                        showingCaptionResult = true
-                    }
-                },
-                onDismiss: {
-                    showingHardPaywall = false
-                }
-            )
-            .environmentObject(appState)
         }
     }
-    
-    private func handlePlatformSelection(_ platform: SocialMediaPlatform) {
+
+    private var others: [SocialMediaPlatform] {
+        SocialMediaPlatform.allCases.filter { $0 != appState.primaryPlatform }
+    }
+
+    private func section(_ title: String, platforms: [SocialMediaPlatform]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(AppFont.caption(11))
+                .foregroundStyle(AppColor.inkFaint)
+                .tracking(0.9)
+
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(platforms) { platform in
+                    PlatformTile(platform: platform) { select(platform) }
+                }
+            }
+        }
+    }
+
+    private func select(_ platform: SocialMediaPlatform) {
+        HapticManager.shared.buttonTap()
+
         // Subscribers and free users with credits left both go straight through.
-        // v1.0 showed a hard paywall to every non-subscriber here, so no free user
-        // could ever generate a single caption.
-        if appState.canGenerate() {
-            selectedPlatform = platform
-            showingCaptionResult = true
-        } else {
-            selectedPlatform = platform
-            appState.paywallTrigger = .outOfCredits
-            showingHardPaywall = true
+        // v1.0 showed a hard paywall to every non-subscriber here, so no free
+        // user could ever generate a single caption.
+        guard appState.canGenerate() else {
+            dismiss()
+            appState.presentPaywall(trigger: .outOfCredits)
+            return
         }
-    }
-    
-    private var headerSection: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "megaphone.fill")
-                .font(.system(size: 40))
-                .foregroundColor(appState.primaryColor)
-            
-            Text("Create Perfect Captions")
-                .font(.title2)
-                .fontWeight(.semibold)
-                .foregroundColor(.primary)
-            
-            Text("Choose your platform and AI will optimize your content")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
-        }
-        .padding(.top)
+        selectedPlatform = platform
     }
 }
 
-struct SocialMediaCardView: View {
+private struct PlatformTile: View {
     let platform: SocialMediaPlatform
     let action: () -> Void
-    @State private var isPressed = false
-    
+
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
-                // Platform Icon
-                SocialMediaIconView(platform: platform, size: 50)
-                    .shadow(color: platform.primaryColor.opacity(0.3), radius: 6, x: 0, y: 3)
-                
-                // Platform Name
-                Text(platform.displayName)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(.primary)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                
-                // Platform Description
-                Text(platform.description)
-                    .font(.system(size: 9, weight: .regular))
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 12)
-            .frame(width: 100, height: 120)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(.linearGradient(
-                        colors: [.white.opacity(0.3), .clear],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ))
-            )
-            .shadow(color: .black.opacity(0.1), radius: 12, x: 0, y: 6)
-            .scaleEffect(isPressed ? 0.95 : 1.0)
-            .animation(.snappy(duration: 0.3), value: isPressed)
-        }
-        .buttonStyle(PlainButtonStyle())
-        .onLongPressGesture(minimumDuration: 0, maximumDistance: .infinity, pressing: { pressing in
-            isPressed = pressing
-        }, perform: {})
-    }
-}
+            VStack(spacing: 9) {
+                SocialMediaIconView(platform: platform, size: 40)
 
-#Preview {
-    SocialMediaSelectionView(transcribedText: "This is a sample transcribed text that will be converted into social media captions for different platforms.")
+                Text(platform.displayName)
+                    .font(AppFont.label(13))
+                    .foregroundStyle(AppColor.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(AppColor.hairline, lineWidth: 1))
+        }
+        .buttonStyle(BouncyButtonStyle())
+    }
 }

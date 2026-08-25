@@ -24,10 +24,7 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.large)
             .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 0) }
-            .background(
-                appState.backgroundGradient
-                    .ignoresSafeArea()
-            )
+            .background(AppColor.background.ignoresSafeArea())
             .sheet(isPresented: $showingTermsAndPolicies) {
                 TermsAndPoliciesView()
             }

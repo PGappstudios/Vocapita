@@ -426,12 +426,12 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Voice to Caption";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Vocapita needs access to your microphone to record voice notes and convert them to text.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Vocapita uses speech recognition to transcribe your voice recordings into text.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Voice to Caption uses your microphone to hear what you say, so it can turn it into a caption.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Voice to Caption turns your recording into text so it can write your caption.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationLandscapeRight;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -462,12 +462,12 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Voice to Caption";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Vocapita needs access to your microphone to record voice notes and convert them to text.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Vocapita uses speech recognition to transcribe your voice recordings into text.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Voice to Caption uses your microphone to hear what you say, so it can turn it into a caption.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Voice to Caption turns your recording into text so it can write your caption.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationLandscapeRight;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

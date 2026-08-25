@@ -1,44 +1,30 @@
 import SwiftUI
 
+/// Two tabs.
+///
+/// v1.0 had three: a "Home" tab that was really an in-app marketing page, the
+/// recorder, and settings. The marketing page sat between the user and the one
+/// thing they opened the app to do, so it's gone — recording is the home screen.
 struct MainTabView: View {
     @EnvironmentObject var appState: AppState
-    @Environment(\.colorScheme) var colorScheme
-    
+
     var body: some View {
         TabView(selection: $appState.selectedTab) {
-            // Home Tab
-            WelcomeView()
-                .tabItem {
-                    Image(systemName: "house")
-                    Text("Home")
-                }
-                .tag(0)
-            
-            // Record Tab
             RecordingTabView()
                 .tabItem {
-                    Image(systemName: "mic")
-                    Text("Record")
+                    Label("Create", systemImage: "mic.fill")
                 }
-                .tag(1)
-            
-            // Settings Tab
+                .tag(0)
+
             SettingsView()
                 .tabItem {
-                    Image(systemName: "gearshape")
-                    Text("Settings")
+                    Label("Settings", systemImage: "gearshape.fill")
                 }
-                .tag(2)
+                .tag(1)
         }
-        .tint(appState.primaryColor)
-        .onChange(of: appState.selectedTab) { _, newValue in
-            // Add subtle haptic feedback for tab changes
+        .tint(AppColor.coral)
+        .onChange(of: appState.selectedTab) { _, _ in
             HapticManager.shared.navigation()
         }
     }
-}
-
-#Preview {
-    MainTabView()
-        .environmentObject(AppState())
 }

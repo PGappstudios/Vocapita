@@ -23,17 +23,22 @@ class VoiceRecorderManager: ObservableObject {
     // Reference to AppState for usage tracking
     weak var appState: AppState?
     
-    init() {
-        requestPermissions()
-        setupAudioSession()
-    }
-    
+    // No permission request here on purpose. v1.0 asked for the microphone the
+    // instant the app launched, before the user had done anything — which is the
+    // easiest way to get a "Don't Allow". We ask when they first hold the button,
+    // where the reason is obvious.
+    init() {}
+
     func requestPermissions() {
-        AVAudioSession.sharedInstance().requestRecordPermission { [weak self] granted in
+        AVAudioApplication.requestRecordPermission { [weak self] granted in
             DispatchQueue.main.async {
-                self?.hasPermission = granted
-                if !granted {
-                    self?.errorMessage = "Microphone permission is required for recording"
+                guard let self else { return }
+                self.hasPermission = granted
+                if granted {
+                    self.setupAudioSession()
+                    self.startRecording()
+                } else {
+                    self.errorMessage = "Voice to Caption needs the microphone to hear you. You can turn it on in Settings."
                 }
             }
         }
@@ -56,14 +61,15 @@ class VoiceRecorderManager: ObservableObject {
         // This ensures users can record but are prompted to subscribe when they hit the limit
         
         // Check current permission status
-        let currentStatus = AVAudioSession.sharedInstance().recordPermission
+        let currentStatus = AVAudioApplication.shared.recordPermission
         
         switch currentStatus {
         case .granted:
             hasPermission = true
+            setupAudioSession()
         case .denied:
             hasPermission = false
-            errorMessage = "Microphone permission denied. Please enable it in Settings."
+            errorMessage = "Voice to Caption needs the microphone to hear you. You can turn it on in Settings."
             return
         case .undetermined:
             requestPermissions()
