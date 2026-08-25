@@ -15,20 +15,38 @@ struct RecordingTabView: View {
             ZStack {
                 AppColor.background.ignoresSafeArea()
 
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 0) {
-                        greeting
-                        recordButton.padding(.top, 34)
-                        statusLine.padding(.top, 22)
-                        transcriptCard.padding(.top, 30)
+                // Reading order top to bottom, reach order bottom to top: what
+                // you said sits up where you read it, and the button you press
+                // sits down where your thumb already is. It used to be the other
+                // way round, which put the most-tapped control in the hardest
+                // place to reach one-handed.
+                VStack(spacing: 0) {
+                    greeting
 
-                        if hasTranscript {
-                            captionButton.padding(.top, 18)
-                        }
+                    // Capped rather than fixed: gives ground on a small screen
+                    // instead of pushing the button off the bottom.
+                    transcriptCard
+                        .padding(.top, 18)
+                        .frame(minHeight: 118, maxHeight: 206)
+
+                    statusLine
+                        .padding(.top, 26)
+
+                    recordButton
+                        .padding(.top, 14)
+
+                    if hasTranscript {
+                        captionButton
+                            .padding(.top, 20)
                     }
-                    .padding(.horizontal, Metric.gutter)
-                    .padding(.bottom, 28)
+
+                    // All the slack sits below the button, so the button stays
+                    // tucked under the card where the thumb lands — rather than
+                    // drifting to the bottom edge on a tall phone.
+                    Spacer(minLength: 0)
                 }
+                .padding(.horizontal, Metric.gutter)
+                .padding(.bottom, 12)
             }
             .navigationTitle("")
             .toolbar {
@@ -186,11 +204,15 @@ struct RecordingTabView: View {
                         .foregroundStyle(AppColor.inkFaint)
                         .tracking(0.8)
 
-                    Text(voiceRecorder.transcription)
-                        .font(AppFont.body(17))
-                        .foregroundStyle(AppColor.ink)
-                        .lineSpacing(4)
-                        .textSelection(.enabled)
+                    ScrollView(showsIndicators: false) {
+                        Text(voiceRecorder.transcription)
+                            .font(AppFont.body(17))
+                            .foregroundStyle(AppColor.ink)
+                            .lineSpacing(4)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxHeight: 210)
                 }
 
             } else {
