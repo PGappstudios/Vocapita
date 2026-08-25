@@ -54,7 +54,8 @@ final class ChatGPTService {
 
     func generateCaption(from text: String,
                          for platform: SocialMediaPlatform,
-                         tone: CaptionTone = .auto) async throws -> String {
+                         tone: CaptionTone = .auto,
+                         topics: [String] = []) async throws -> String {
         guard Config.isProxyConfigured else { throw ChatGPTError.proxyNotConfigured }
 
         let url = URL(string: Config.proxyBaseURL + Config.captionEndpoint)!
@@ -63,7 +64,8 @@ final class ChatGPTService {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(Config.deviceID, forHTTPHeaderField: "X-Device-ID")
         request.httpBody = try JSONEncoder().encode(
-            CaptionRequest(text: text, platform: platform.rawValue, tone: tone.rawValue)
+            CaptionRequest(text: text, platform: platform.rawValue,
+                           tone: tone.rawValue, topics: topics)
         )
 
         let data = try await perform(request)
@@ -146,6 +148,7 @@ private struct CaptionRequest: Encodable {
     let text: String
     let platform: String
     let tone: String
+    let topics: [String]
 }
 
 private struct CaptionResponse: Decodable {

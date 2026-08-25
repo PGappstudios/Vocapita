@@ -1,233 +1,520 @@
 import SwiftUI
 
+/// The onboarding story: introduction → climax → conclusion.
+///
+/// v1.0 had eleven screens, five of which were social-media *trivia quizzes*
+/// the user had to answer correctly before reaching the app. The length was
+/// never the problem — the content was. Nothing there made the user reflect on
+/// their own situation, so nothing built the momentum a paywall needs.
+///
+/// Every screen here has a job: name the pain, show them their own numbers, let
+/// them sell themselves, let them *use* the thing, then celebrate at the peak.
 struct OnboardingView: View {
     @EnvironmentObject var appState: AppState
-    @State private var currentPage = 0
-    @State private var showingGetStarted = false
-    
-    private let pages = OnboardingData.pages
-    
+    @StateObject private var model = OnboardingModel()
+
+    private let lastStep = 22
+
     var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                // Full-screen vibrant gradient background
-                appState.onboardingGradient
-                    .ignoresSafeArea(.all)
-                
-                VStack(spacing: 0) {
-                    // Skip button - positioned at top with safe area
-                    HStack {
-                        Spacer()
-                        if currentPage < pages.count - 1 {
-                            Button("Skip") {
-                                completeOnboarding()
-                            }
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundColor(.secondary)
-                            .padding(.trailing, 24)
-                            .padding(.top, geometry.safeAreaInsets.top + 16)
-                        }
-                    }
-                    
-                    // Page Content - full screen utilization
-                    TabView(selection: $currentPage) {
-                        ForEach(0..<pages.count, id: \.self) { index in
-                            OnboardingPageView(
-                                title: pages[index].title,
-                                subtitle: pages[index].subtitle,
-                                description: pages[index].description,
-                                contentType: pages[index].contentType,
-                                backgroundGradient: appState.onboardingGradient,
-                                hasAnimation: pages[index].hasAnimation
-                            )
-                            .tag(index)
-                            .transition(
-                                .asymmetric(
-                                    insertion: .move(edge: .trailing).combined(with: .opacity),
-                                    removal: .move(edge: .leading).combined(with: .opacity)
-                                )
-                            )
-                        }
-                    }
-                    .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
-                    .animation(.spring(response: 0.6, dampingFraction: 0.8, blendDuration: 0.3), value: currentPage)
-                    .frame(height: geometry.size.height * 0.88) // Better full screen usage
-                    
-                    // Modern floating controls
-                    ZStack {
-                        // Floating control background
-                        RoundedRectangle(cornerRadius: 25)
-                            .fill(.ultraThinMaterial)
-                            .frame(height: adaptiveControlHeight(for: geometry))
-                            .shadow(color: .black.opacity(0.1), radius: 10, x: 0, y: 5)
-                        
-                        VStack(spacing: adaptiveControlSpacing(for: geometry)) {
-                            // Compact page indicators
-                            HStack(spacing: 8) {
-                                ForEach(0..<pages.count, id: \.self) { index in
-                                    Capsule()
-                                        .fill(index == currentPage ? 
-                                              LinearGradient(
-                                                gradient: Gradient(colors: [appState.primaryColor, appState.secondaryColor]),
-                                                startPoint: .leading,
-                                                endPoint: .trailing
-                                              ) :
-                                              LinearGradient(
-                                                gradient: Gradient(colors: [Color.gray.opacity(0.3), Color.gray.opacity(0.3)]),
-                                                startPoint: .leading,
-                                                endPoint: .trailing
-                                              )
-                                        )
-                                        .frame(width: index == currentPage ? 20 : 6, height: 6)
-                                        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: currentPage)
-                                }
-                            }
-                    
-                            
-                            // Compact navigation buttons
-                            HStack(spacing: adaptiveButtonSpacing(for: geometry)) {
-                                // Back Button - minimal design
-                                if currentPage > 0 {
-                                    Button(action: previousPage) {
-                                        HStack(spacing: 4) {
-                                            Image(systemName: "chevron.left")
-                                                .font(.system(size: 12, weight: .medium))
-                                            Text("Back")
-                                                .font(.system(size: 14, weight: .medium))
-                                        }
-                                        .foregroundColor(appState.primaryColor)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 8)
-                                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-                                    }
-                                }
-                                
-                                Spacer()
-                                
-                                // Compact Next/Get Started Button
-                                Button(action: nextPageOrComplete) {
-                                    HStack(spacing: 6) {
-                                        Text(currentPage == pages.count - 1 ? "Get Started" : "Next")
-                                            .font(.system(size: 15, weight: .semibold))
-                                            .foregroundColor(.white)
-                                            .lineLimit(1)
-                                        
-                                        if currentPage < pages.count - 1 {
-                                            Image(systemName: "chevron.right")
-                                                .font(.system(size: 10, weight: .medium))
-                                                .foregroundColor(.white)
-                                        } else {
-                                            Image(systemName: "rocket.fill")
-                                                .font(.system(size: 12, weight: .medium))
-                                                .foregroundColor(.white)
-                                        }
-                                    }
-                                    .frame(height: 32)
-                                    .padding(.horizontal, 16)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 16)
-                                            .fill(
-                                                LinearGradient(
-                                                    gradient: Gradient(colors: [
-                                                        appState.primaryColor,
-                                                        appState.secondaryColor
-                                                    ]),
-                                                    startPoint: .leading,
-                                                    endPoint: .trailing
-                                                )
-                                            )
-                                    )
-                                    .shadow(color: appState.primaryColor.opacity(0.3), radius: 8, x: 0, y: 4)
-                                }
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                    }
-                    .padding(.bottom, max(geometry.safeAreaInsets.bottom + 10, 20))
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        ZStack {
+            AppColor.background.ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                topBar
+                stepContent
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .trailing).combined(with: .opacity),
+                        removal: .move(edge: .leading).combined(with: .opacity)
+                    ))
+                    .id(model.step)
             }
         }
-        .onAppear {
-            checkForGetStartedAnimation()
-        }
-        .onChange(of: currentPage) { _, _ in
-            checkForGetStartedAnimation()
-        }
-        .gesture(
-            DragGesture()
-                .onEnded { gesture in
-                    let threshold: CGFloat = 50
-                    if gesture.translation.width > threshold && currentPage > 0 {
-                        previousPage()
-                    } else if gesture.translation.width < -threshold && currentPage < pages.count - 1 {
-                        nextPage()
-                    }
-                }
-        )
+        .animation(.spring(response: 0.4, dampingFraction: 0.9), value: model.step)
+    }
 
-    }
-    
-    private func checkForGetStartedAnimation() {
-        showingGetStarted = currentPage == pages.count - 1
-    }
-    
-    private func nextPage() {
-        withAnimation(.spring(response: 0.6, dampingFraction: 0.8, blendDuration: 0.3)) {
-            currentPage += 1
+    // MARK: - Chrome
+
+    private var topBar: some View {
+        HStack(spacing: 12) {
+            if model.step > 0 {
+                Button {
+                    HapticManager.shared.lightImpact()
+                    model.step -= 1
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(AppColor.inkSoft)
+                        .frame(width: 34, height: 34)
+                        .background(AppColor.surfaceAlt, in: Circle())
+                }
+            }
+
+            ProgressBar(progress: Double(model.step) / Double(lastStep))
+
+            Text("\(min(model.step + 1, lastStep + 1))/\(lastStep + 1)")
+                .font(AppFont.caption(11))
+                .foregroundStyle(AppColor.inkFaint)
+                .monospacedDigit()
         }
-        
-        // Add haptic feedback
-        HapticManager.shared.navigation()
+        .padding(.horizontal, Metric.gutter)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
     }
-    
-    private func previousPage() {
-        withAnimation(.spring(response: 0.6, dampingFraction: 0.8, blendDuration: 0.3)) {
-            currentPage -= 1
+
+    // MARK: - Router
+
+    @ViewBuilder
+    private var stepContent: some View {
+        switch model.step {
+        // ── Act 1: introduction ──────────────────────────────────────────
+        case 0:  welcome
+        case 1:  problem
+        case 2:  solution
+        case 3:  nameStep
+        case 4:  frequencyStep
+        case 5:  timeStep
+        case 6:  bombshell
+        case 7:  bridge
+
+        // ── Act 1: the question bank ─────────────────────────────────────
+        case 8:  blockersStep
+        case 9:  blockersReflection
+        case 10: topicsStep
+        case 11: platformStep
+        case 12: goalStep
+        case 13: finalReflection
+
+        // ── Act 2: the climax ────────────────────────────────────────────
+        case 14: climaxIntro
+        case 15: OnboardingDemoStep(model: model) { advance() }
+        case 16: celebration
+
+        // ── Act 3: the conclusion ────────────────────────────────────────
+        case 17: OnboardingLoadingStep(name: model.firstName) { advance() }
+        case 18: personalSummary
+        case 19: commitmentStep
+        case 20: commitmentAffirmation
+        case 21: notificationsStep
+        default: finalSnapshot
         }
-        
-        // Add haptic feedback
-        HapticManager.shared.navigation()
     }
-    
-    private func nextPageOrComplete() {
-        if currentPage == pages.count - 1 {
-            completeOnboarding()
-        } else {
-            nextPage()
-        }
+
+    private func advance() {
+        HapticManager.shared.lightImpact()
+        model.step += 1
     }
-    
-    private func completeOnboarding() {
-        // Add success haptic feedback
+
+    private func finish() {
         HapticManager.shared.success()
-        
-        // Complete onboarding - AppState will handle showing paywall if needed
+        appState.saveProfile(topics: Array(model.topics), primaryPlatform: model.platform)
+        appState.saveName(model.name)
         appState.completeOnboarding()
     }
-    
-    // MARK: - Adaptive UI Helpers
-    private func adaptiveControlHeight(for geometry: GeometryProxy) -> CGFloat {
-        let screenHeight = geometry.size.height
-        switch screenHeight {
-        case 0...667: return 75    // iPhone SE
-        case 668...844: return 85  // iPhone 12 mini, regular
-        default: return 95         // iPhone Pro Max
+
+    // MARK: - Screen 1 · Welcome
+
+    private var welcome: some View {
+        StoryScreen(cta: "Hey 👋", action: advance) {
+            VStack(spacing: 26) {
+                Spacer()
+                MicOrb().frame(width: 160, height: 160)
+                VStack(spacing: 12) {
+                    Text("Hey there.")
+                        .font(AppFont.display(40))
+                        .foregroundStyle(AppColor.ink)
+                    Text("Got a minute? Let's make posting\nthe easiest part of your day.")
+                        .font(AppFont.body(17))
+                        .foregroundStyle(AppColor.inkSoft)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(3)
+                }
+                Spacer()
+                Spacer()
+            }
         }
     }
-    
-    private func adaptiveControlSpacing(for geometry: GeometryProxy) -> CGFloat {
-        let screenHeight = geometry.size.height
-        return screenHeight > 800 ? 16 : 12
+
+    // MARK: - Screens 2–3 · Problem, solution
+
+    private var problem: some View {
+        StoryScreen(cta: "That's me", action: advance) {
+            VStack(alignment: .leading, spacing: 22) {
+                Spacer()
+                Text("😮‍💨").font(.system(size: 58))
+                Text("You had the photo.\nThen you stared at\nthe caption box.")
+                    .font(AppFont.display(32))
+                    .foregroundStyle(AppColor.ink)
+                    .lineSpacing(4)
+                Text("Twenty minutes later you either posted something you didn't love — or you didn't post at all.")
+                    .font(AppFont.body(17))
+                    .foregroundStyle(AppColor.inkSoft)
+                    .lineSpacing(3)
+                Spacer()
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
-    
-    private func adaptiveButtonSpacing(for geometry: GeometryProxy) -> CGFloat {
-        let screenWidth = geometry.size.width
-        return screenWidth > 375 ? 16 : 12
+
+    private var solution: some View {
+        StoryScreen(cta: "Show me", action: advance) {
+            VStack(alignment: .leading, spacing: 22) {
+                Spacer()
+                Text("🎙️").font(.system(size: 58))
+                Text("So just say it\nout loud instead.")
+                    .font(AppFont.display(34))
+                    .foregroundStyle(AppColor.ink)
+                    .lineSpacing(4)
+                Text("Talk for ten seconds like you'd tell a friend. We turn it into a caption that fits wherever you're posting — hashtags and all.")
+                    .font(AppFont.body(17))
+                    .foregroundStyle(AppColor.inkSoft)
+                    .lineSpacing(3)
+                Spacer()
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    // MARK: - Screen 4 · Name
+
+    private var nameStep: some View {
+        OnboardingNameStep(name: $model.name, onContinue: advance)
+    }
+
+    // MARK: - Screens 5–6 · Setup for the bombshell
+
+    private var frequencyStep: some View {
+        QuestionScreen(
+            emoji: "📲",
+            title: "How often do you post?",
+            subtitle: "Be honest — there's no wrong answer.",
+            canContinue: model.postFrequency != nil,
+            onContinue: advance
+        ) {
+            VStack(spacing: 10) {
+                ForEach(PostFrequency.allCases) { option in
+                    AnswerRow(emoji: option.emoji, title: option.rawValue,
+                              isSelected: model.postFrequency == option) {
+                        model.postFrequency = option
+                    }
+                }
+            }
+        }
+    }
+
+    private var timeStep: some View {
+        QuestionScreen(
+            emoji: "⏱️",
+            title: "How long does one caption take you?",
+            subtitle: "From opening the app to hitting post.",
+            canContinue: model.minutesPerCaption != nil,
+            onContinue: advance
+        ) {
+            VStack(spacing: 10) {
+                ForEach(CaptionTime.allCases) { option in
+                    AnswerRow(emoji: option.emoji, title: option.rawValue,
+                              isSelected: model.minutesPerCaption == option) {
+                        model.minutesPerCaption = option
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Screen 7 · The bombshell
+
+    private var bombshell: some View {
+        OnboardingBombshellStep(model: model, onContinue: advance)
+    }
+
+    // MARK: - Screen 8 · The bridge
+
+    private var bridge: some View {
+        StoryScreen(cta: "Let's do it", action: advance) {
+            VStack(alignment: .leading, spacing: 22) {
+                Spacer()
+                Text("🌤️").font(.system(size: 58))
+                Text("It doesn't have\nto be that way,\n\(model.firstName).")
+                    .font(AppFont.display(33))
+                    .foregroundStyle(AppColor.ink)
+                    .lineSpacing(4)
+                Text("Give us thirty seconds of talking and you'll have a caption. Let's set yours up.")
+                    .font(AppFont.body(17))
+                    .foregroundStyle(AppColor.inkSoft)
+                    .lineSpacing(3)
+                Spacer()
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    // MARK: - Screens 9–13 · The question bank
+
+    private var blockersStep: some View {
+        QuestionScreen(
+            emoji: "🚧",
+            title: "What stops you from posting?",
+            subtitle: "Pick everything that sounds like you.",
+            canContinue: !model.blockers.isEmpty,
+            onContinue: advance
+        ) {
+            VStack(spacing: 10) {
+                ForEach(OnboardingContent.blockers, id: \.self) { blocker in
+                    AnswerRow(emoji: nil, title: blocker,
+                              isSelected: model.blockers.contains(blocker)) {
+                        if model.blockers.contains(blocker) {
+                            model.blockers.remove(blocker)
+                        } else {
+                            model.blockers.insert(blocker)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Mirrors their answers straight back. The user reads their own words in
+    /// our voice and feels understood — that's the whole job of this screen.
+    private var blockersReflection: some View {
+        StoryScreen(cta: "Yeah, exactly", action: advance) {
+            VStack(alignment: .leading, spacing: 20) {
+                Spacer()
+                Text("💬").font(.system(size: 52))
+                Text("So posting feels like\nhomework right now.")
+                    .font(AppFont.display(30))
+                    .foregroundStyle(AppColor.ink)
+                    .lineSpacing(4)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(model.blockers).sorted(), id: \.self) { blocker in
+                        HStack(spacing: 10) {
+                            Image(systemName: "quote.opening")
+                                .font(.system(size: 12))
+                                .foregroundStyle(AppColor.coral)
+                            Text(blocker)
+                                .font(AppFont.body(16))
+                                .foregroundStyle(AppColor.ink)
+                        }
+                        .padding(.horizontal, 15)
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                }
+
+                Text("None of that is a writing problem. It's a blank-page problem.")
+                    .font(AppFont.body(16))
+                    .foregroundStyle(AppColor.inkSoft)
+                    .lineSpacing(3)
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var topicsStep: some View {
+        QuestionScreen(
+            emoji: "✨",
+            title: "What do you post about?",
+            subtitle: "So your captions sound like your world.",
+            canContinue: !model.topics.isEmpty,
+            onContinue: advance
+        ) {
+            FlowLayout(spacing: 10) {
+                ForEach(OnboardingContent.topics, id: \.self) { topic in
+                    ChoiceChip(title: topic, isSelected: model.topics.contains(topic)) {
+                        if model.topics.contains(topic) {
+                            model.topics.remove(topic)
+                        } else {
+                            model.topics.insert(topic)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var platformStep: some View {
+        QuestionScreen(
+            emoji: "📱",
+            title: "Where do you post most?",
+            subtitle: "We'll put this one first every time.",
+            canContinue: model.platform != nil,
+            onContinue: advance
+        ) {
+            FlowLayout(spacing: 10) {
+                ForEach(SocialMediaPlatform.onboardingChoices) { option in
+                    ChoiceChip(title: option.displayName, isSelected: model.platform == option) {
+                        model.platform = option
+                    }
+                }
+            }
+        }
+    }
+
+    private var goalStep: some View {
+        QuestionScreen(
+            emoji: "🎯",
+            title: "If posting took 30 seconds, what would change?",
+            subtitle: "Pick the one that matters most.",
+            canContinue: model.goal != nil,
+            onContinue: advance
+        ) {
+            VStack(spacing: 10) {
+                ForEach(OnboardingContent.goals, id: \.self) { goal in
+                    AnswerRow(emoji: nil, title: goal, isSelected: model.goal == goal) {
+                        model.goal = goal
+                    }
+                }
+            }
+        }
+    }
+
+    private var finalReflection: some View {
+        OnboardingReflectionStep(model: model, onContinue: advance)
+    }
+
+    // MARK: - Screens 15–17 · The climax
+
+    private var climaxIntro: some View {
+        StoryScreen(cta: "Try it", action: advance) {
+            VStack(alignment: .leading, spacing: 22) {
+                Spacer()
+                Text("👇").font(.system(size: 58))
+                Text("Enough talking\nabout it.")
+                    .font(AppFont.display(34))
+                    .foregroundStyle(AppColor.ink)
+                    .lineSpacing(4)
+                Text("Let's make your first caption right now, before you've paid a cent. Takes about ten seconds.")
+                    .font(AppFont.body(17))
+                    .foregroundStyle(AppColor.inkSoft)
+                    .lineSpacing(3)
+                Spacer()
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The emotional peak — and therefore where the review prompt goes.
+    /// Most apps ask at the end, when energy has drained. This asks the moment
+    /// the user has just made something and feels good about it.
+    private var celebration: some View {
+        OnboardingCelebrationStep(name: model.firstName) {
+            appState.requestReviewNow()
+            advance()
+        }
+    }
+
+    // MARK: - Screens 19–23 · The conclusion
+
+    private var personalSummary: some View {
+        OnboardingSummaryStep(model: model, onContinue: advance)
+    }
+
+    private var commitmentStep: some View {
+        QuestionScreen(
+            emoji: "🤝",
+            title: "How committed are you to posting consistently?",
+            subtitle: "Last question, promise.",
+            canContinue: model.commitment != nil,
+            onContinue: advance
+        ) {
+            VStack(spacing: 10) {
+                ForEach(Commitment.allCases) { option in
+                    AnswerRow(emoji: option.emoji, title: option.rawValue,
+                              isSelected: model.commitment == option) {
+                        model.commitment = option
+                    }
+                }
+            }
+        }
+    }
+
+    private var commitmentAffirmation: some View {
+        StoryScreen(cta: "Continue", action: advance) {
+            VStack(alignment: .leading, spacing: 22) {
+                Spacer()
+                Text(model.commitment?.emoji ?? "👍").font(.system(size: 58))
+                Text(model.commitment?.affirmation(name: model.firstName) ?? "")
+                    .font(AppFont.display(27))
+                    .foregroundStyle(AppColor.ink)
+                    .lineSpacing(5)
+                Spacer()
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var notificationsStep: some View {
+        OnboardingNotificationsStep(onContinue: advance)
+    }
+
+    private var finalSnapshot: some View {
+        OnboardingSnapshotStep(model: model, onFinish: finish)
     }
 }
 
-#Preview {
-    OnboardingView()
-        .environmentObject(AppState())
+// MARK: - Progress bar
+
+private struct ProgressBar: View {
+    let progress: Double
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(AppColor.hairline)
+                Capsule()
+                    .fill(AppColor.heroGradient)
+                    .frame(width: max(8, geo.size.width * min(max(progress, 0), 1)))
+                    .animation(.spring(response: 0.45, dampingFraction: 0.85), value: progress)
+            }
+        }
+        .frame(height: 6)
+    }
+}
+
+// MARK: - Animated mic orb
+
+/// Breathing rings behind the mic. Signals "this app listens" without a
+/// paragraph explaining it.
+struct MicOrb: View {
+    @State private var pulse = false
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<3, id: \.self) { ring in
+                Circle()
+                    .fill(AppColor.coral.opacity(0.12))
+                    .scaleEffect(pulse ? 1.0 + Double(ring) * 0.16 : 0.82)
+                    .opacity(pulse ? 0 : 0.7)
+                    .animation(
+                        .easeOut(duration: 2.4).repeatForever(autoreverses: false)
+                            .delay(Double(ring) * 0.8),
+                        value: pulse
+                    )
+            }
+
+            Circle()
+                .fill(AppColor.heroGradient)
+                .frame(width: 106, height: 106)
+                .shadow(color: AppColor.coral.opacity(0.45), radius: 24, y: 10)
+
+            Image(systemName: "mic.fill")
+                .font(.system(size: 40, weight: .medium))
+                .foregroundStyle(.white)
+        }
+        .onAppear { pulse = true }
+    }
+}
+
+extension SocialMediaPlatform {
+    /// The platforms worth asking about up front. The full list still shows later.
+    static var onboardingChoices: [SocialMediaPlatform] {
+        [.instagram, .tiktok, .facebook, .linkedin, .twitter, .threads, .whatsapp, .reddit]
+    }
 }

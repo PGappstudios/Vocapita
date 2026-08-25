@@ -60,11 +60,20 @@ final class AppState: ObservableObject {
 
     static let freeGenerationLimit = 3
 
+    /// What the user told us during onboarding. Feeds the caption prompt so the
+    /// output sounds like their niche instead of generic marketing filler.
+    @Published var userTopics: [String] = []
+    @Published var primaryPlatform: SocialMediaPlatform?
+    @Published var userName: String = ""
+
     private let hasCompletedOnboardingKey = "hasCompletedOnboarding"
     private let currentThemeKey = "currentTheme"
     private let freeGenerationsUsedKey = "freeGenerationsUsed"
     private let successfulGenerationsKey = "successfulGenerations"
     private let hasRequestedReviewKey = "hasRequestedReview"
+    private let userTopicsKey = "userTopics"
+    private let primaryPlatformKey = "primaryPlatform"
+    private let userNameKey = "userName"
 
     init() {
         loadUserPreferences()
@@ -93,6 +102,19 @@ final class AppState: ObservableObject {
         showingOnboarding = true
         showingPaywall = false
         UserDefaults.standard.set(false, forKey: hasCompletedOnboardingKey)
+    }
+
+    func saveName(_ name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        userName = trimmed
+        UserDefaults.standard.set(trimmed, forKey: userNameKey)
+    }
+
+    func saveProfile(topics: [String], primaryPlatform: SocialMediaPlatform?) {
+        userTopics = topics
+        self.primaryPlatform = primaryPlatform
+        UserDefaults.standard.set(topics, forKey: userTopicsKey)
+        UserDefaults.standard.set(primaryPlatform?.rawValue, forKey: primaryPlatformKey)
     }
 
     // MARK: - Paywall
@@ -130,6 +152,11 @@ final class AppState: ObservableObject {
             currentTheme = theme
         }
         freeGenerationsUsed = UserDefaults.standard.integer(forKey: freeGenerationsUsedKey)
+        userTopics = UserDefaults.standard.stringArray(forKey: userTopicsKey) ?? []
+        userName = UserDefaults.standard.string(forKey: userNameKey) ?? ""
+        if let raw = UserDefaults.standard.string(forKey: primaryPlatformKey) {
+            primaryPlatform = SocialMediaPlatform(rawValue: raw)
+        }
     }
 
     // MARK: - Usage
@@ -152,23 +179,29 @@ final class AppState: ObservableObject {
 
     // MARK: - Ratings
 
-    /// Ask for a review after the 2nd successful caption — the user has just had
-    /// a good outcome, which is the only moment worth asking. v1.0 never asked,
-    /// which is why the listing shows "insufficient ratings".
-    func recordSuccessfulGeneration() {
-        let count = UserDefaults.standard.integer(forKey: successfulGenerationsKey) + 1
-        UserDefaults.standard.set(count, forKey: successfulGenerationsKey)
-
-        guard count == 2, !UserDefaults.standard.bool(forKey: hasRequestedReviewKey) else { return }
+    /// Ask at the emotional peak — right after the user makes their first
+    /// caption in onboarding — not at the end when their energy has drained.
+    /// v1.0 never asked at all, which is why the listing shows
+    /// "insufficient ratings".
+    func requestReviewNow() {
+        guard !UserDefaults.standard.bool(forKey: hasRequestedReviewKey) else { return }
         UserDefaults.standard.set(true, forKey: hasRequestedReviewKey)
 
         Task {
-            try? await Task.sleep(for: .seconds(1.5))
+            try? await Task.sleep(for: .seconds(0.8))
             if let scene = UIApplication.shared.connectedScenes
                 .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
                 AppStore.requestReview(in: scene)
             }
         }
+    }
+
+    /// Fallback for users who skipped onboarding: ask after their 2nd real
+    /// caption instead. Guarded by the same flag, so nobody is asked twice.
+    func recordSuccessfulGeneration() {
+        let count = UserDefaults.standard.integer(forKey: successfulGenerationsKey) + 1
+        UserDefaults.standard.set(count, forKey: successfulGenerationsKey)
+        if count >= 2 { requestReviewNow() }
     }
 
     // MARK: - Subscription
