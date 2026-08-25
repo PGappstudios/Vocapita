@@ -66,6 +66,10 @@ final class AppState: ObservableObject {
     @Published var primaryPlatform: SocialMediaPlatform?
     @Published var userName: String = ""
 
+    /// The hours-per-year figure the user arrived at during onboarding, kept so
+    /// the paywall can close with *their* number instead of a generic pitch.
+    @Published var estimatedHoursPerYear: Int = 0
+
     private let hasCompletedOnboardingKey = "hasCompletedOnboarding"
     private let currentThemeKey = "currentTheme"
     private let freeGenerationsUsedKey = "freeGenerationsUsed"
@@ -74,6 +78,7 @@ final class AppState: ObservableObject {
     private let userTopicsKey = "userTopics"
     private let primaryPlatformKey = "primaryPlatform"
     private let userNameKey = "userName"
+    private let estimatedHoursKey = "estimatedHoursPerYear"
 
     init() {
         loadUserPreferences()
@@ -108,6 +113,17 @@ final class AppState: ObservableObject {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         userName = trimmed
         UserDefaults.standard.set(trimmed, forKey: userNameKey)
+    }
+
+    func saveTimeEstimate(hoursPerYear: Int) {
+        estimatedHoursPerYear = hoursPerYear
+        UserDefaults.standard.set(hoursPerYear, forKey: estimatedHoursKey)
+    }
+
+    /// Hours we can credibly claim back. Conservative on purpose: the user still
+    /// has to speak and read the result, so we never promise the whole figure.
+    var estimatedHoursSaved: Int {
+        max(1, Int(Double(estimatedHoursPerYear) * 0.85))
     }
 
     func saveProfile(topics: [String], primaryPlatform: SocialMediaPlatform?) {
@@ -154,6 +170,7 @@ final class AppState: ObservableObject {
         freeGenerationsUsed = UserDefaults.standard.integer(forKey: freeGenerationsUsedKey)
         userTopics = UserDefaults.standard.stringArray(forKey: userTopicsKey) ?? []
         userName = UserDefaults.standard.string(forKey: userNameKey) ?? ""
+        estimatedHoursPerYear = UserDefaults.standard.integer(forKey: estimatedHoursKey)
         if let raw = UserDefaults.standard.string(forKey: primaryPlatformKey) {
             primaryPlatform = SocialMediaPlatform(rawValue: raw)
         }

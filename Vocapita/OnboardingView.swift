@@ -13,7 +13,7 @@ struct OnboardingView: View {
     @EnvironmentObject var appState: AppState
     @StateObject private var model = OnboardingModel()
 
-    private let lastStep = 24
+    private let lastStep = 26
 
     var body: some View {
         ZStack {
@@ -94,10 +94,12 @@ struct OnboardingView: View {
         // ── Act 3: the conclusion ────────────────────────────────────────
         case 18: OnboardingLoadingStep(name: model.firstName) { advance() }
         case 19: personalSummary
-        case 20: OnboardingFeatureShowcaseStep { advance() }
-        case 21: commitmentStep
-        case 22: commitmentAffirmation
-        case 23: notificationsStep
+        case 20: OnboardingDailyLifeStep(name: model.firstName) { advance() }
+        case 21: OnboardingAdvantagesStep { advance() }
+        case 22: OnboardingFeatureShowcaseStep { advance() }
+        case 23: commitmentStep
+        case 24: commitmentAffirmation
+        case 25: notificationsStep
         default: finalSnapshot
         }
     }
@@ -111,6 +113,7 @@ struct OnboardingView: View {
         HapticManager.shared.success()
         appState.saveProfile(topics: Array(model.topics), primaryPlatform: model.platform)
         appState.saveName(model.name)
+        appState.saveTimeEstimate(hoursPerYear: model.hoursPerYear)
         appState.completeOnboarding()
     }
 

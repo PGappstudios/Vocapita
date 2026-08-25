@@ -928,3 +928,190 @@ struct OnboardingFeatureShowcaseStep: View {
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(AppColor.hairline, lineWidth: 1))
     }
 }
+
+// MARK: - Screen 21 · A day with the app
+
+/// Abstract benefits ("save time!") don't convert. Concrete moments do — the
+/// user recognises their own day and pictures themselves using it, which is a
+/// different mental act from agreeing with a claim.
+struct OnboardingDailyLifeStep: View {
+    let name: String
+    let onContinue: () -> Void
+
+    @State private var shown = 0
+
+    private let moments: [(String, String, String, String)] = [
+        ("8:12",  "figure.walk",       "In the car park",
+         "Post the gym photo before you've even got your keys out."),
+        ("13:40", "envelope.fill",     "While the kettle boils",
+         "That client email you've been putting off since Monday. Talk it, send it."),
+        ("18:30", "bubble.left.fill",  "Walking home",
+         "Reply to the group chat properly, instead of a thumbs up."),
+        ("21:05", "moon.stars.fill",   "On the sofa",
+         "Line up tomorrow's post without opening a laptop.")
+    ]
+
+    var body: some View {
+        StoryScreen(cta: "That'd be useful", action: onContinue) {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("A normal day,\nwith the app.")
+                        .font(AppFont.display(29))
+                        .foregroundStyle(AppColor.ink)
+                        .lineSpacing(3)
+                        .padding(.top, 12)
+
+                    Text(name.isEmpty
+                         ? "Thirty seconds at a time, in the gaps you already have."
+                         : "Thirty seconds at a time, \(name) — in the gaps you already have.")
+                        .font(AppFont.body(15))
+                        .foregroundStyle(AppColor.inkSoft)
+                        .padding(.bottom, 4)
+
+                    ForEach(Array(moments.enumerated()), id: \.offset) { index, moment in
+                        momentRow(time: moment.0, icon: moment.1, title: moment.2, detail: moment.3)
+                            .opacity(index < shown ? 1 : 0)
+                            .offset(y: index < shown ? 0 : 14)
+                            .animation(.spring(response: 0.45, dampingFraction: 0.85), value: shown)
+                    }
+                }
+                .padding(.bottom, 16)
+            }
+        }
+        .onAppear {
+            for index in 1...moments.count {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * 0.22) {
+                    shown = index
+                    HapticManager.shared.lightImpact()
+                }
+            }
+        }
+    }
+
+    private func momentRow(time: String, icon: String, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: 13) {
+            VStack(spacing: 6) {
+                Text(time)
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundStyle(AppColor.coral)
+                    .monospacedDigit()
+
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 30, height: 30)
+                    .background(AppColor.heroGradient, in: Circle())
+            }
+            .frame(width: 46)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(AppFont.headline(15))
+                    .foregroundStyle(AppColor.ink)
+                Text(detail)
+                    .font(AppFont.body(14))
+                    .foregroundStyle(AppColor.inkSoft)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, 2)
+
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(AppColor.hairline, lineWidth: 1))
+    }
+}
+
+// MARK: - Screen 22 · The advantages, side by side
+
+/// The contrast screen. Each row is a specific thing that changes, not a
+/// feature — the left column is the day they described to us, the right is the
+/// same day afterwards.
+struct OnboardingAdvantagesStep: View {
+    let onContinue: () -> Void
+
+    @State private var shown = 0
+
+    private let rows: [(String, String)] = [
+        ("Stare at the caption box for twenty minutes", "Talk for ten seconds"),
+        ("Post something you don't really like",        "Pick the tone, change a word, done"),
+        ("Put the email off until tomorrow",            "Subject line written, body ready"),
+        ("Give up and don't post at all",               "Actually post"),
+        ("Sound the same on every app",                 "Fits wherever it's going")
+    ]
+
+    var body: some View {
+        StoryScreen(cta: "I'm in", action: onContinue) {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("What changes.")
+                        .font(AppFont.display(30))
+                        .foregroundStyle(AppColor.ink)
+                        .padding(.top, 12)
+
+                    HStack(spacing: 10) {
+                        Text("BEFORE")
+                            .font(AppFont.caption(11))
+                            .foregroundStyle(AppColor.inkFaint)
+                            .tracking(0.9)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Text("AFTER")
+                            .font(AppFont.caption(11))
+                            .foregroundStyle(AppColor.coral)
+                            .tracking(0.9)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
+                    ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                        HStack(alignment: .top, spacing: 10) {
+                            comparisonCell(text: row.0, isAfter: false)
+                            comparisonCell(text: row.1, isAfter: true)
+                        }
+                        .opacity(index < shown ? 1 : 0)
+                        .offset(y: index < shown ? 0 : 12)
+                        .animation(.spring(response: 0.42, dampingFraction: 0.85), value: shown)
+                    }
+                }
+                .padding(.bottom, 16)
+            }
+        }
+        .onAppear {
+            for index in 1...rows.count {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * 0.18) {
+                    shown = index
+                }
+            }
+        }
+    }
+
+    private func comparisonCell(text: String, isAfter: Bool) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: isAfter ? "checkmark.circle.fill" : "xmark.circle.fill")
+                .font(.system(size: 13))
+                .foregroundStyle(isAfter ? AppColor.mint : AppColor.inkFaint.opacity(0.7))
+                .padding(.top, 1)
+
+            Text(text)
+                .font(AppFont.body(13))
+                .foregroundStyle(isAfter ? AppColor.ink : AppColor.inkSoft)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(
+            isAfter ? AppColor.coral.opacity(0.09) : AppColor.surfaceAlt.opacity(0.6),
+            in: RoundedRectangle(cornerRadius: 13)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 13)
+                .stroke(isAfter ? AppColor.coral.opacity(0.25) : AppColor.hairline, lineWidth: 1)
+        )
+    }
+}

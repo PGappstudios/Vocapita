@@ -13,8 +13,13 @@ struct SubscriptionPaywallView: View {
     let onSubscribe: (CustomerInfo) -> Void
     let onDismiss: () -> Void
 
-    @State private var packages: [Package] = []
-    @State private var selected: Package?
+    @State private var plans: [Plan] = []
+    @State private var selected: Plan?
+
+    /// The real App Store product ids. Used only as a FALLBACK: if the
+    /// RevenueCat offering is missing or misconfigured, the paywall loads these
+    /// directly rather than showing an error screen and selling nothing.
+    private static let fallbackProductIDs = ["vc_9999_1y", "vc_399_1w"]
     @State private var loadState: LoadState = .loading
     @State private var isPurchasing = false
     @State private var errorMessage: String?
@@ -45,9 +50,9 @@ struct SubscriptionPaywallView: View {
     private var background: some View {
         LinearGradient(
             colors: [
-                Color(red: 0.05, green: 0.04, blue: 0.11),
-                Color(red: 0.11, green: 0.07, blue: 0.24),
-                Color(red: 0.05, green: 0.04, blue: 0.11)
+                Color(red: 0.08, green: 0.07, blue: 0.11),
+                Color(red: 0.16, green: 0.11, blue: 0.14),
+                Color(red: 0.08, green: 0.07, blue: 0.11)
             ],
             startPoint: .top, endPoint: .bottom
         )
@@ -85,9 +90,11 @@ struct SubscriptionPaywallView: View {
     private var paywallContent: some View {
         VStack(spacing: 0) {
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 28) {
+                VStack(spacing: 26) {
                     header
+                    if appState.estimatedHoursPerYear > 0 { paybackCard }
                     features
+                    if selected?.hasFreeTrial == true { trialTimeline }
                     planCards
                 }
                 .padding(.horizontal, 24)
@@ -105,8 +112,8 @@ struct SubscriptionPaywallView: View {
         VStack(spacing: 14) {
             ZStack {
                 Circle()
-                    .fill(LinearGradient(colors: [Color(red: 0.55, green: 0.36, blue: 1.0),
-                                                  Color(red: 0.32, green: 0.64, blue: 1.0)],
+                    .fill(LinearGradient(colors: [Color(red: 1.0, green: 0.42, blue: 0.33),
+                                                  Color(red: 1.0, green: 0.69, blue: 0.13)],
                                          startPoint: .topLeading, endPoint: .bottomTrailing))
                     .frame(width: 72, height: 72)
                 Image(systemName: "waveform")
@@ -129,28 +136,118 @@ struct SubscriptionPaywallView: View {
     /// Copy adapts to *why* the paywall appeared. Someone who just burned their
     /// last free caption converts on different words than someone browsing.
     private var headline: String {
+        let name = appState.userName.isEmpty ? "" : ", \(appState.userName)"
         switch appState.paywallTrigger {
-        case .outOfCredits:    return "You're out of free captions"
+        case .outOfCredits:    return "That's your three free ones\(name)"
         case .userTapped:      return "Go unlimited"
-        case .afterOnboarding: return "Never stare at a blank caption again"
+        case .afterOnboarding: return "Ready when you are\(name)"
         }
     }
 
     private var subheadline: String {
         switch appState.paywallTrigger {
         case .outOfCredits:
-            return "Unlock unlimited captions and keep the momentum going."
+            return "Keep going — unlimited captions, messages and emails."
         case .userTapped, .afterOnboarding:
-            return "Speak once. Get a post-ready caption for every platform."
+            return "Speak once. Get something ready to send, every time."
+        }
+    }
+
+    /// Closes with the user's OWN number from onboarding rather than a generic
+    /// pitch. They worked this figure out themselves twenty screens ago, so it
+    /// lands as a reminder, not a claim.
+    private var paybackCard: some View {
+        VStack(spacing: 6) {
+            Text("You told us captions cost you")
+                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .foregroundStyle(.white.opacity(0.6))
+
+            Text("\(appState.estimatedHoursPerYear) hours a year")
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.75))
+                .strikethrough(true, color: .white.opacity(0.4))
+
+            Text("Take back about \(appState.estimatedHoursSaved) of them")
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .foregroundStyle(Color(red: 0.55, green: 0.95, blue: 0.6))
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 18)
+        .padding(.horizontal, 16)
+        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.12), lineWidth: 1))
+    }
+
+    /// Spelling out exactly what happens and when is what removes the hesitation
+    /// on a free trial — people decline because they expect to be caught out by
+    /// a silent charge, not because they dislike the product.
+    private var trialTimeline: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("HOW YOUR FREE TRIAL WORKS")
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.45))
+                .tracking(0.9)
+                .padding(.bottom, 14)
+
+            timelineRow(icon: "lock.open.fill",
+                        title: "Today",
+                        detail: "Full access to everything. You are not charged.",
+                        isLast: false)
+            timelineRow(icon: "bell.fill",
+                        title: "Day 2",
+                        detail: "We remind you the trial is about to end.",
+                        isLast: false)
+            timelineRow(icon: "checkmark.circle.fill",
+                        title: "Day 3",
+                        detail: "Your subscription starts. Cancel any time before then.",
+                        isLast: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.10), lineWidth: 1))
+    }
+
+    private func timelineRow(icon: String, title: String, detail: String, isLast: Bool) -> some View {
+        HStack(alignment: .top, spacing: 13) {
+            VStack(spacing: 0) {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 26, height: 26)
+                    .background(Color(red: 1.0, green: 0.48, blue: 0.38), in: Circle())
+
+                if !isLast {
+                    Rectangle()
+                        .fill(.white.opacity(0.18))
+                        .frame(width: 2)
+                        .frame(maxHeight: .infinity)
+                }
+            }
+            .frame(minHeight: isLast ? 26 : 54)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white)
+                Text(detail)
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.bottom, isLast ? 0 : 12)
+
+            Spacer(minLength: 0)
         }
     }
 
     private var features: some View {
         VStack(alignment: .leading, spacing: 16) {
-            featureRow("infinity", "Unlimited captions", "No daily caps, no counting.")
-            featureRow("square.grid.2x2.fill", "Every platform", "Instagram, TikTok, X, LinkedIn, Threads and more.")
-            featureRow("slider.horizontal.3", "Your tone", "Funny, professional, story, hook — you pick.")
-            featureRow("globe", "99+ languages", "Speak any language, post in it.")
+            featureRow("infinity", "Post as often as you want", "No caps, no counting what's left.")
+            featureRow("envelope.fill", "Emails and messages too", "Not just captions — the whole daily pile.")
+            featureRow("slider.horizontal.3", "Sounds like you", "Pick the tone, edit any word before it goes.")
+            featureRow("globe", "Any language you speak", "Talk in yours, post in yours.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -159,7 +256,7 @@ struct SubscriptionPaywallView: View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color(red: 0.55, green: 0.72, blue: 1.0))
+                .foregroundStyle(Color(red: 1.0, green: 0.48, blue: 0.38))
                 .frame(width: 26, height: 26)
                 .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
 
@@ -180,15 +277,15 @@ struct SubscriptionPaywallView: View {
 
     private var planCards: some View {
         VStack(spacing: 10) {
-            ForEach(packages, id: \.identifier) { package in
+            ForEach(plans) { plan in
                 PlanCard(
-                    package: package,
-                    isSelected: selected?.identifier == package.identifier,
-                    savingsBadge: savingsBadge(for: package)
+                    plan: plan,
+                    isSelected: selected?.id == plan.id,
+                    savingsBadge: savingsBadge(for: plan)
                 )
                 .onTapGesture {
                     HapticManager.shared.lightImpact()
-                    withAnimation(.easeOut(duration: 0.15)) { selected = package }
+                    withAnimation(.easeOut(duration: 0.15)) { selected = plan }
                 }
             }
         }
@@ -208,18 +305,34 @@ struct SubscriptionPaywallView: View {
             Button(action: purchase) {
                 ZStack {
                     if isPurchasing {
-                        ProgressView().tint(.black)
+                        ProgressView().tint(.white)
                     } else {
                         Text(ctaTitle)
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(.black)
+                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 54)
-                .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                .frame(height: 56)
+                .background(
+                    LinearGradient(colors: [Color(red: 1.0, green: 0.42, blue: 0.33),
+                                            Color(red: 1.0, green: 0.69, blue: 0.13)],
+                                   startPoint: .leading, endPoint: .trailing),
+                    in: RoundedRectangle(cornerRadius: 18)
+                )
+                .shadow(color: Color(red: 1.0, green: 0.42, blue: 0.33).opacity(0.4), radius: 16, y: 6)
             }
             .disabled(isPurchasing || selected == nil)
+
+            if selected?.hasFreeTrial == true {
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark.shield.fill")
+                        .font(.system(size: 11))
+                    Text("No charge today · Cancel any time")
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                }
+                .foregroundStyle(Color(red: 0.55, green: 0.95, blue: 0.6))
+            }
 
             Text(renewalDisclosure)
                 .font(.system(size: 11))
@@ -248,7 +361,7 @@ struct SubscriptionPaywallView: View {
     /// auto-renewal must be stated on the paywall itself.
     private var renewalDisclosure: String {
         guard let selected else { return "" }
-        let price = selected.storeProduct.localizedPriceString
+        let price = selected.product.localizedPriceString
         let period = selected.periodDescription
         if selected.hasFreeTrial {
             return "3 days free, then \(price)/\(period). Auto-renews until cancelled. Cancel anytime in Settings."
@@ -290,15 +403,15 @@ struct SubscriptionPaywallView: View {
 
     /// Percentage saved versus the shortest-period package, so the annual plan
     /// sells itself. Returns nil when there's nothing to compare against.
-    private func savingsBadge(for package: Package) -> String? {
+    private func savingsBadge(for plan: Plan) -> String? {
         // Compare against the most expensive plan per month (typically weekly).
         // That plan itself never gets a badge; everything cheaper shows its saving.
-        guard packages.count > 1,
-              let dearest = packages.max(by: { $0.normalizedMonthlyPrice < $1.normalizedMonthlyPrice }),
-              dearest.identifier != package.identifier,
+        guard plans.count > 1,
+              let dearest = plans.max(by: { $0.normalizedMonthlyPrice < $1.normalizedMonthlyPrice }),
+              dearest.id != plan.id,
               dearest.normalizedMonthlyPrice > 0 else { return nil }
 
-        let ratio = (package.normalizedMonthlyPrice as NSDecimalNumber).doubleValue
+        let ratio = (plan.normalizedMonthlyPrice as NSDecimalNumber).doubleValue
                   / (dearest.normalizedMonthlyPrice as NSDecimalNumber).doubleValue
         let saving = 1 - ratio
         guard saving > 0.05 else { return nil }
@@ -309,33 +422,52 @@ struct SubscriptionPaywallView: View {
 
     private func loadOffering() async {
         loadState = .loading
-        do {
-            let offerings = try await Purchases.shared.offerings()
-            guard let offering = offerings.offering(identifier: "default") ?? offerings.current,
-                  !offering.availablePackages.isEmpty else {
-                loadState = .failed
-                return
-            }
-            // Longest period first — the annual plan is the one we want chosen.
-            packages = offering.availablePackages.sorted {
-                $0.normalizedMonthlyPrice < $1.normalizedMonthlyPrice
-            }
-            selected = packages.first
-            loadState = .loaded
-        } catch {
-            loadState = .failed
+
+        if let fromOffering = await plansFromOffering(), !fromOffering.isEmpty {
+            apply(fromOffering)
+            return
         }
+
+        // Offering missing or empty — go straight to the products.
+        let direct = await Purchases.shared.products(Self.fallbackProductIDs)
+        if !direct.isEmpty {
+            apply(direct.map { Plan(package: nil, product: $0) })
+            return
+        }
+
+        loadState = .failed
+    }
+
+    private func plansFromOffering() async -> [Plan]? {
+        guard let offerings = try? await Purchases.shared.offerings(),
+              let offering = offerings.offering(identifier: "default") ?? offerings.current,
+              !offering.availablePackages.isEmpty else { return nil }
+        return offering.availablePackages.map { Plan(package: $0, product: $0.storeProduct) }
+    }
+
+    private func apply(_ loaded: [Plan]) {
+        // Cheapest per month first, so the annual plan leads and is preselected.
+        plans = loaded.sorted { $0.normalizedMonthlyPrice < $1.normalizedMonthlyPrice }
+        selected = plans.first
+        loadState = .loaded
     }
 
     private func purchase() {
-        guard let package = selected, !isPurchasing else { return }
+        guard let plan = selected, !isPurchasing else { return }
         isPurchasing = true
         errorMessage = nil
         HapticManager.shared.buttonTap()
 
         Task {
             do {
-                let result = try await Purchases.shared.purchase(package: package)
+                // A plan loaded from an offering purchases as a package so
+                // RevenueCat keeps its offering attribution; a fallback plan has
+                // no package and purchases the product directly.
+                let result = if let package = plan.package {
+                    try await Purchases.shared.purchase(package: package)
+                } else {
+                    try await Purchases.shared.purchase(product: plan.product)
+                }
                 isPurchasing = false
                 if result.userCancelled { return }
                 if !result.customerInfo.entitlements.active.isEmpty {
@@ -367,7 +499,7 @@ struct SubscriptionPaywallView: View {
 // MARK: - Plan card
 
 private struct PlanCard: View {
-    let package: Package
+    let plan: Plan
     let isSelected: Bool
     let savingsBadge: String?
 
@@ -375,12 +507,12 @@ private struct PlanCard: View {
         HStack(spacing: 14) {
             Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                 .font(.system(size: 21))
-                .foregroundStyle(isSelected ? Color(red: 0.55, green: 0.72, blue: 1.0)
+                .foregroundStyle(isSelected ? Color(red: 1.0, green: 0.48, blue: 0.38)
                                             : .white.opacity(0.3))
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
-                    Text(package.planTitle)
+                    Text(plan.planTitle)
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(.white)
 
@@ -394,14 +526,14 @@ private struct PlanCard: View {
                     }
                 }
 
-                Text(package.priceSubtitle)
+                Text(plan.priceSubtitle)
                     .font(.system(size: 13))
                     .foregroundStyle(.white.opacity(0.6))
             }
 
             Spacer(minLength: 0)
 
-            Text(package.storeProduct.localizedPriceString)
+            Text(plan.product.localizedPriceString)
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(.white)
         }
@@ -413,7 +545,7 @@ private struct PlanCard: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16)
-                .stroke(isSelected ? Color(red: 0.55, green: 0.72, blue: 1.0)
+                .stroke(isSelected ? Color(red: 1.0, green: 0.48, blue: 0.38)
                                    : Color.white.opacity(0.12),
                         lineWidth: isSelected ? 2 : 1)
         )
@@ -421,15 +553,35 @@ private struct PlanCard: View {
     }
 }
 
-// MARK: - Package helpers
+// MARK: - Plan
 
-extension Package {
+/// One purchasable option on the paywall.
+///
+/// Wraps either a RevenueCat `Package` (the normal path) or a bare
+/// `StoreProduct` loaded by id (the fallback), so the UI does not care which
+/// route the plan arrived by.
+struct Plan: Identifiable {
+    let package: Package?
+    let product: StoreProduct
+
+    var id: String { product.productIdentifier }
+
+    var hasFreeTrial: Bool { product.hasFreeTrial }
+    var periodDescription: String { product.periodDescription }
+    var planTitle: String { product.planTitle }
+    var priceSubtitle: String { product.priceSubtitle }
+    var normalizedMonthlyPrice: Decimal { product.normalizedMonthlyPrice }
+}
+
+// MARK: - StoreProduct helpers
+
+extension StoreProduct {
     var hasFreeTrial: Bool {
-        storeProduct.introductoryDiscount?.paymentMode == .freeTrial
+        introductoryDiscount?.paymentMode == .freeTrial
     }
 
     var periodDescription: String {
-        guard let period = storeProduct.subscriptionPeriod else { return "period" }
+        guard let period = subscriptionPeriod else { return "period" }
         switch period.unit {
         case .day:   return period.value == 7 ? "week" : "day"
         case .week:  return "week"
@@ -444,20 +596,20 @@ extension Package {
         case "year":  return "Yearly"
         case "month": return "Monthly"
         case "week":  return "Weekly"
-        default:      return storeProduct.localizedTitle
+        default:      return localizedTitle
         }
     }
 
     var priceSubtitle: String {
-        if hasFreeTrial { return "3 days free, then \(storeProduct.localizedPriceString)" }
+        if hasFreeTrial { return "3 days free, then \(localizedPriceString)" }
         return "Billed \(periodDescription)ly"
     }
 
     /// Price normalised to a monthly figure so plans of different lengths can be
     /// compared for the savings badge and for sort order.
     var normalizedMonthlyPrice: Decimal {
-        guard let period = storeProduct.subscriptionPeriod else { return storeProduct.price }
-        let price = storeProduct.price
+        guard let period = subscriptionPeriod else { return price }
+        let price = self.price
         switch period.unit {
         case .day:   return price * Decimal(30) / Decimal(max(period.value, 1))
         case .week:  return price * Decimal(4) / Decimal(max(period.value, 1))
