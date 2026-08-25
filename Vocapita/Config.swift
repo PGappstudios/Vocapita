@@ -17,6 +17,7 @@ struct Config {
 
     static let transcribeEndpoint = "/transcribe"
     static let captionEndpoint = "/caption"
+    static let translateEndpoint = "/translate"
 
     /// Stable per-install identifier, sent to the proxy for abuse rate-limiting.
     /// Not tied to any personal data; regenerates if the app is deleted.

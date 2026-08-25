@@ -24,6 +24,9 @@ struct CaptionResultView: View {
     @State private var showingShareSheet = false
     @State private var showingLanguagePicker = false
     @State private var language: OutputLanguage = .auto
+    @State private var backTranslation: String?
+    @State private var isTranslating = false
+    @State private var showingBackTranslation = false
     @State private var didCopy = false
     @FocusState private var isEditing: Bool
 
@@ -220,20 +223,106 @@ struct CaptionResultView: View {
                                     lineWidth: isEditing ? 2 : 1)
                     )
 
-                Button {
-                    HapticManager.shared.lightImpact()
-                    generate()
-                } label: {
-                    HStack(spacing: 7) {
-                        Image(systemName: "arrow.clockwise").font(.system(size: 13, weight: .semibold))
-                        Text("Write me another one").font(AppFont.label(15))
+                HStack(spacing: 18) {
+                    Button {
+                        HapticManager.shared.lightImpact()
+                        generate()
+                    } label: {
+                        HStack(spacing: 7) {
+                            Image(systemName: "arrow.clockwise").font(.system(size: 13, weight: .semibold))
+                            Text("Write me another one").font(AppFont.label(15))
+                        }
+                        .foregroundStyle(AppColor.coral)
                     }
-                    .foregroundStyle(AppColor.coral)
+
+                    Spacer(minLength: 0)
                 }
                 .padding(.top, 2)
+
+                // Only offered when the post is NOT in the language they spoke.
+                // Otherwise it would just repeat what they can already read.
+                if language != .auto {
+                    backTranslationSection
+                }
             }
             .padding(.horizontal, Metric.gutter)
             .padding(.top, 4)
+        }
+    }
+
+    /// The whole promise of posting in a language you don't speak falls apart
+    /// if you can't check the result. This is that check.
+    private var backTranslationSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                HapticManager.shared.lightImpact()
+                if backTranslation == nil {
+                    loadBackTranslation()
+                } else {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                        showingBackTranslation.toggle()
+                    }
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "character.book.closed")
+                        .font(.system(size: 13, weight: .semibold))
+
+                    Text(showingBackTranslation ? "Hide translation" : "What does this say?")
+                        .font(AppFont.label(15))
+
+                    if isTranslating {
+                        ProgressView().scaleEffect(0.7).tint(AppColor.coral)
+                    } else if backTranslation != nil {
+                        Image(systemName: showingBackTranslation ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 10, weight: .bold))
+                    }
+
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(AppColor.coral)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(AppColor.coral.opacity(0.08), in: RoundedRectangle(cornerRadius: 13))
+            }
+            .buttonStyle(BouncyButtonStyle())
+            .disabled(isTranslating)
+
+            if showingBackTranslation, let backTranslation {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("IN YOUR OWN WORDS")
+                        .font(AppFont.caption(10))
+                        .foregroundStyle(AppColor.inkFaint)
+                        .tracking(0.9)
+
+                    Text(backTranslation)
+                        .font(AppFont.body(15))
+                        .foregroundStyle(AppColor.inkSoft)
+                        .lineSpacing(3)
+                        .textSelection(.enabled)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(AppColor.surfaceAlt, in: RoundedRectangle(cornerRadius: 14))
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+    }
+
+    private func loadBackTranslation() {
+        isTranslating = true
+        Task {
+            let translated = try? await chatGPTService.backTranslate(
+                outputForCopying, spokenOriginal: transcribedText
+            )
+            await MainActor.run {
+                isTranslating = false
+                guard let translated else { return }
+                backTranslation = translated
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                    showingBackTranslation = true
+                }
+            }
         }
     }
 
@@ -286,6 +375,8 @@ struct CaptionResultView: View {
                     self.subject = generated.subject ?? ""
                     self.body_ = generated.body
                     self.isGenerating = false
+                    self.backTranslation = nil
+                    self.showingBackTranslation = false
 
                     // Consume a free credit only on success, so a network error
                     // never silently burns one of the three free tries.

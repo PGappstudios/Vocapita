@@ -92,6 +92,35 @@ final class ChatGPTService {
         )
     }
 
+    // MARK: - Back-translation
+
+    /// Translates a finished post back into the language the user actually
+    /// spoke, so they can check what they are about to publish.
+    ///
+    /// The original transcript is the reference, so no language detection or
+    /// locale guessing is involved — whatever they spoke is the target.
+    func backTranslate(_ text: String, spokenOriginal: String) async throws -> String {
+        #if DEBUG
+        if !Config.isProxyConfigured {
+            try await Task.sleep(for: .seconds(1))
+            return "Acabei de voltar da melhor caminhada matinal à beira do rio. Sem podcast, sem telemóvel."
+        }
+        #endif
+        guard Config.isProxyConfigured else { throw ChatGPTError.proxyNotConfigured }
+
+        let url = URL(string: Config.proxyBaseURL + Config.translateEndpoint)!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(Config.deviceID, forHTTPHeaderField: "X-Device-ID")
+        request.httpBody = try JSONEncoder().encode(
+            TranslateRequest(text: text, referenceText: spokenOriginal)
+        )
+
+        let data = try await perform(request)
+        return try decode(TranslateResponse.self, from: data).text
+    }
+
     // MARK: - Shared plumbing
 
     private func perform(_ request: URLRequest) async throws -> Data {
@@ -198,6 +227,15 @@ struct GeneratedText {
 }
 
 private struct TranscriptionResponse: Decodable {
+    let text: String
+}
+
+private struct TranslateRequest: Encodable {
+    let text: String
+    let referenceText: String
+}
+
+private struct TranslateResponse: Decodable {
     let text: String
 }
 
