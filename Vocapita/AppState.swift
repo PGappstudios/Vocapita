@@ -1,12 +1,11 @@
 import Foundation
 import SwiftUI
+import StoreKit
 import RevenueCat
 
 enum AppTheme: String, CaseIterable {
-    case light = "light"
-    case dark = "dark"
-    case system = "system"
-    
+    case light, dark, system
+
     var displayName: String {
         switch self {
         case .light: return "Light"
@@ -14,7 +13,7 @@ enum AppTheme: String, CaseIterable {
         case .system: return "System"
         }
     }
-    
+
     var colorScheme: ColorScheme? {
         switch self {
         case .light: return .light
@@ -22,7 +21,7 @@ enum AppTheme: String, CaseIterable {
         case .system: return nil
         }
     }
-    
+
     var iconName: String {
         switch self {
         case .light: return "sun.max.fill"
@@ -32,351 +31,231 @@ enum AppTheme: String, CaseIterable {
     }
 }
 
-class AppState: ObservableObject {
+/// Why the paywall is being shown. Drives the headline copy on the paywall.
+enum PaywallTrigger {
+    case outOfCredits      // used all free generations — the main conversion moment
+    case userTapped        // tapped "Go Pro" from Settings or the credit pill
+    case afterOnboarding   // soft intro offer, always dismissible
+}
+
+@MainActor
+final class AppState: ObservableObject {
     static var shared: AppState?
-    
+
     @Published var selectedTab: Int = 0
     @Published var currentTheme: AppTheme = .system
     @Published var hasCompletedOnboarding: Bool = false
     @Published var showingOnboarding: Bool = false
     @Published var showingPaywall: Bool = false
+    @Published var paywallTrigger: PaywallTrigger = .outOfCredits
     @Published var isSubscriber: Bool = false
     @Published var customerInfo: CustomerInfo?
-    
-    // Daily usage tracking
-    @Published var dailyUsageCount: Int = 0
-    @Published var lastUsageDate: Date = Date()
-    
-    // Usage limits
-    static let dailyFreeLimit = 30
-    
+
+    /// Free generations used, lifetime. NOT per-day.
+    ///
+    /// v1.0 had a 30/day limit behind a hard paywall, so it was unreachable —
+    /// nobody ever saw the app work. A small lifetime allowance means every new
+    /// user reaches the "it wrote my caption" moment before being asked to pay.
+    @Published var freeGenerationsUsed: Int = 0
+
+    static let freeGenerationLimit = 3
+
     private let hasCompletedOnboardingKey = "hasCompletedOnboarding"
     private let currentThemeKey = "currentTheme"
-    private let dailyUsageCountKey = "dailyUsageCount"
-    private let lastUsageDateKey = "lastUsageDate"
-    
+    private let freeGenerationsUsedKey = "freeGenerationsUsed"
+    private let successfulGenerationsKey = "successfulGenerations"
+    private let hasRequestedReviewKey = "hasRequestedReview"
+
     init() {
-        AppState.shared = self
         loadUserPreferences()
-        checkOnboardingStatus()
+        hasCompletedOnboarding = UserDefaults.standard.bool(forKey: hasCompletedOnboardingKey)
+        showingOnboarding = !hasCompletedOnboarding
+        AppState.shared = self
         checkSubscriptionStatus()
     }
-    
-    // MARK: - Onboarding Management
-    
-    private func checkOnboardingStatus() {
-        hasCompletedOnboarding = UserDefaults.standard.bool(forKey: hasCompletedOnboardingKey)
-        // Show onboarding for new users, but don't show paywall yet
-        showingOnboarding = !hasCompletedOnboarding
-        showingPaywall = false // Never show paywall during initialization
-    }
-    
+
+    // MARK: - Onboarding
+
     func completeOnboarding() {
         hasCompletedOnboarding = true
         showingOnboarding = false
         UserDefaults.standard.set(true, forKey: hasCompletedOnboardingKey)
-        
-        // After onboarding completes, show paywall if user is not a subscriber
+
+        // Show the offer once, as a DISMISSIBLE sheet. The user still gets their
+        // free generations if they close it.
         if !isSubscriber {
-            showingPaywall = true
+            presentPaywall(trigger: .afterOnboarding)
         }
     }
-    
+
     func resetOnboarding() {
         hasCompletedOnboarding = false
         showingOnboarding = true
         showingPaywall = false
         UserDefaults.standard.set(false, forKey: hasCompletedOnboardingKey)
     }
-    
-    func dismissPaywallAndExitApp() {
-        // Reset onboarding so user has to start over next time
-        resetOnboarding()
-        // Force exit the app
-        exit(0)
+
+    // MARK: - Paywall
+
+    func presentPaywall(trigger: PaywallTrigger) {
+        paywallTrigger = trigger
+        showingPaywall = true
     }
-    
+
+    /// Closes the paywall and returns the user to the app.
+    ///
+    /// v1.0 called `exit(0)` here, which force-quit the app for anyone who did
+    /// not subscribe. That is an App Store 2.1 rejection risk and it meant
+    /// effectively no user ever reached the main screen. Never do this.
+    func dismissPaywall() {
+        showingPaywall = false
+    }
+
     func completeSubscription(customerInfo: CustomerInfo) {
-        print("🎉 CompleteSubscription called!")
-        print("🎉 Customer has \(customerInfo.entitlements.active.count) active entitlements")
         updateSubscriptionStatus(customerInfo: customerInfo)
-        print("🎉 Setting showingPaywall = false, showingOnboarding = false")
         showingPaywall = false
         showingOnboarding = false
-        print("🎉 User should now see the main app!")
     }
-    
-    
-    // MARK: - Theme Management
-    
+
+    // MARK: - Theme
+
     func setTheme(_ theme: AppTheme) {
-        withAnimation(.easeInOut(duration: 0.3)) {
-            currentTheme = theme
-        }
+        withAnimation(.easeInOut(duration: 0.3)) { currentTheme = theme }
         UserDefaults.standard.set(theme.rawValue, forKey: currentThemeKey)
     }
-    
+
     private func loadUserPreferences() {
-        // Load theme preference
-        if let themeString = UserDefaults.standard.string(forKey: currentThemeKey),
-           let theme = AppTheme(rawValue: themeString) {
+        if let raw = UserDefaults.standard.string(forKey: currentThemeKey),
+           let theme = AppTheme(rawValue: raw) {
             currentTheme = theme
         }
-        
-        // Load usage tracking data
-        loadUsageData()
-        
-        // Listen for app becoming active to check for new day
-        NotificationCenter.default.addObserver(
-            forName: UIApplication.didBecomeActiveNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            self?.checkAndResetIfNewDay()
-            self?.objectWillChange.send()
-        }
+        freeGenerationsUsed = UserDefaults.standard.integer(forKey: freeGenerationsUsedKey)
     }
-    
-    private func loadUsageData() {
-        dailyUsageCount = UserDefaults.standard.integer(forKey: dailyUsageCountKey)
-        
-        if let savedDate = UserDefaults.standard.object(forKey: lastUsageDateKey) as? Date {
-            lastUsageDate = savedDate
-            // The checkAndResetIfNewDay() function will handle the reset logic
-        } else {
-            // First time - set today as last usage date
-            lastUsageDate = Date()
-            saveUsageData()
-        }
-        
-        // Always check if we need to reset for a new day after loading
-        checkAndResetIfNewDay()
+
+    // MARK: - Usage
+
+    var remainingFreeGenerations: Int {
+        max(0, AppState.freeGenerationLimit - freeGenerationsUsed)
     }
-    
-    private func saveUsageData() {
-        UserDefaults.standard.set(dailyUsageCount, forKey: dailyUsageCountKey)
-        UserDefaults.standard.set(lastUsageDate, forKey: lastUsageDateKey)
-        UserDefaults.standard.synchronize()
+
+    func canGenerate() -> Bool {
+        isSubscriber || remainingFreeGenerations > 0
     }
-    
-    private func resetDailyUsage() {
-        dailyUsageCount = 0
-        lastUsageDate = Date()
-        saveUsageData()
+
+    /// Call after a generation actually succeeds — never on failure, so a
+    /// network error doesn't silently burn one of the three free tries.
+    func consumeFreeGeneration() {
+        guard !isSubscriber else { return }
+        freeGenerationsUsed += 1
+        UserDefaults.standard.set(freeGenerationsUsed, forKey: freeGenerationsUsedKey)
     }
-    
-    private func checkAndResetIfNewDay() {
-        let currentDate = Date()
-        
-        // Check if we're in a new day compared to lastUsageDate
-        if !Calendar.current.isDate(lastUsageDate, inSameDayAs: currentDate) {
-            // It's a new day - reset the counter
-            resetDailyUsage()
-        }
-    }
-    
-    // MARK: - Usage Tracking Public Methods
-    
-    func canUseVoiceToText() -> Bool {
-        // Subscribers have unlimited usage
-        if isSubscriber {
-            return true
-        }
-        
-        // Check if it's a new day
-        if !Calendar.current.isDate(lastUsageDate, inSameDayAs: Date()) {
-            resetDailyUsage()
-        }
-        
-        return dailyUsageCount < AppState.dailyFreeLimit
-    }
-    
-    func incrementUsage() {
-        // Always check for new day before incrementing
-        checkAndResetIfNewDay()
-        
-        dailyUsageCount += 1
-        lastUsageDate = Date()
-        saveUsageData()
-        
-        objectWillChange.send()
-    }
-    
-    var remainingUsageToday: Int {
-        // Subscribers have unlimited usage
-        if isSubscriber {
-            return 999
-        }
-        
-        // Always check for new day before calculating remaining usage
-        checkAndResetIfNewDay()
-        
-        return max(0, AppState.dailyFreeLimit - dailyUsageCount)
-    }
-    
-    // MARK: - Public Usage Tracking Methods
-    
-    func refreshUsageCount() {
-        // Force refresh usage data and check for new day
-        loadUsageData()
-        checkAndResetIfNewDay()
-        objectWillChange.send()
-    }
-    
-    func getCurrentUsageStatus() -> (used: Int, remaining: Int, canUse: Bool) {
-        let remaining = remainingUsageToday
-        return (
-            used: dailyUsageCount,
-            remaining: remaining,
-            canUse: canUseVoiceToText()
-        )
-    }
-    
-    // MARK: - Debug/Testing Methods (Remove in production)
-    
-    func simulateNewDay() {
-        // For testing: simulate a new day by setting lastUsageDate to yesterday
-        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
-        lastUsageDate = yesterday
-        saveUsageData()
-        checkAndResetIfNewDay()
-        objectWillChange.send()
-    }
-    
-    func testIncrementUsage() {
-        // For testing: increment usage and show current status
-        incrementUsage()
-        print("📊 Current usage status: \(dailyUsageCount)/\(AppState.dailyFreeLimit)")
-        print("📊 Remaining today: \(remainingUsageToday)")
-        print("📊 Can use: \(canUseVoiceToText())")
-    }
-    
-    // MARK: - Subscription Management
-    
-    private func checkSubscriptionStatus() {
+
+    // MARK: - Ratings
+
+    /// Ask for a review after the 2nd successful caption — the user has just had
+    /// a good outcome, which is the only moment worth asking. v1.0 never asked,
+    /// which is why the listing shows "insufficient ratings".
+    func recordSuccessfulGeneration() {
+        let count = UserDefaults.standard.integer(forKey: successfulGenerationsKey) + 1
+        UserDefaults.standard.set(count, forKey: successfulGenerationsKey)
+
+        guard count == 2, !UserDefaults.standard.bool(forKey: hasRequestedReviewKey) else { return }
+        UserDefaults.standard.set(true, forKey: hasRequestedReviewKey)
+
         Task {
-            do {
-                let customerInfo = try await Purchases.shared.customerInfo()
-                await MainActor.run {
-                    self.customerInfo = customerInfo
-                    self.isSubscriber = !customerInfo.entitlements.active.isEmpty
-                    
-                    if self.isSubscriber {
-                        // Subscribers: Skip onboarding and never show paywall
-                        self.showingOnboarding = false
-                        self.showingPaywall = false
-                        // Mark onboarding as completed for subscribers so they don't see it next time
-                        if !self.hasCompletedOnboarding {
-                            self.hasCompletedOnboarding = true
-                            UserDefaults.standard.set(true, forKey: self.hasCompletedOnboardingKey)
-                        }
-                    } else {
-                        // Non-subscribers: Only show paywall if onboarding is completed AND not currently showing onboarding
-                        // The onboarding flow itself will handle showing the paywall after completion
-                        if self.hasCompletedOnboarding && !self.showingOnboarding {
-                            self.showingPaywall = true
-                        }
-                        // If onboarding hasn't been completed, let the onboarding flow handle everything
-                    }
-                }
-            } catch {
-                print("Failed to get customer info: \(error)")
-                await MainActor.run {
-                    self.isSubscriber = false
-                    // Only show paywall if onboarding is complete and not currently showing onboarding
-                    // The onboarding flow itself will handle showing the paywall after completion
-                    if self.hasCompletedOnboarding && !self.showingOnboarding {
-                        self.showingPaywall = true
-                    }
-                }
+            try? await Task.sleep(for: .seconds(1.5))
+            if let scene = UIApplication.shared.connectedScenes
+                .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
+                AppStore.requestReview(in: scene)
             }
         }
     }
-    
-    func refreshSubscriptionStatus() {
-        checkSubscriptionStatus()
+
+    // MARK: - Subscription
+
+    private func checkSubscriptionStatus() {
+        Task {
+            let info = try? await Purchases.shared.customerInfo()
+            guard let info else { return }
+            self.customerInfo = info
+            self.isSubscriber = !info.entitlements.active.isEmpty
+
+            // Subscribers skip onboarding entirely.
+            if self.isSubscriber {
+                self.showingOnboarding = false
+                self.showingPaywall = false
+                if !self.hasCompletedOnboarding {
+                    self.hasCompletedOnboarding = true
+                    UserDefaults.standard.set(true, forKey: self.hasCompletedOnboardingKey)
+                }
+            }
+            // Non-subscribers: do NOT force a paywall here. It is shown only when
+            // they run out of credits or ask for it.
+        }
     }
-    
+
+    func refreshSubscriptionStatus() { checkSubscriptionStatus() }
+
     func updateSubscriptionStatus(customerInfo: CustomerInfo) {
         self.customerInfo = customerInfo
         self.isSubscriber = !customerInfo.entitlements.active.isEmpty
     }
-    
-    // MARK: - Tab Management
-    
-    func selectTab(_ tabIndex: Int) {
-        withAnimation(.easeInOut(duration: 0.2)) {
-            selectedTab = tabIndex
-        }
+
+    // MARK: - Misc
+
+    func selectTab(_ index: Int) {
+        withAnimation(.easeInOut(duration: 0.2)) { selectedTab = index }
     }
-    
-    // MARK: - App Statistics
-    
+
     func getAppVersion() -> String {
-        return Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
     }
-    
+
     func getBuildNumber() -> String {
-        return Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
     }
 }
 
-// MARK: - App Colors and Styling
+// MARK: - Colors
 
 extension AppState {
     var primaryColor: Color {
-        switch currentTheme {
-        case .light: return .blue
-        case .dark: return Color(red: 0.4, green: 0.7, blue: 1.0)
-        case .system: return .blue
-        }
+        currentTheme == .dark ? Color(red: 0.4, green: 0.7, blue: 1.0) : .blue
     }
-    
+
     var secondaryColor: Color {
-        switch currentTheme {
-        case .light: return .purple
-        case .dark: return Color(red: 0.8, green: 0.4, blue: 1.0)
-        case .system: return .purple
-        }
+        currentTheme == .dark ? Color(red: 0.8, green: 0.4, blue: 1.0) : .purple
     }
-    
+
     var backgroundGradient: LinearGradient {
         switch currentTheme {
         case .light, .system:
-            // Use the same beautiful purple gradient as onboarding for light mode
             return LinearGradient(
                 gradient: Gradient(colors: [
-                    Color(red: 0.4, green: 0.2, blue: 0.8),  // Deep purple
+                    Color(red: 0.4, green: 0.2, blue: 0.8),
                     Color.purple,
-                    Color(red: 0.7, green: 0.4, blue: 1.0),  // Medium purple
-                    Color(red: 0.9, green: 0.7, blue: 1.0)   // Light purple
+                    Color(red: 0.7, green: 0.4, blue: 1.0),
+                    Color(red: 0.9, green: 0.7, blue: 1.0)
                 ]),
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+                startPoint: .topLeading, endPoint: .bottomTrailing
             )
         case .dark:
-            // Keep subtle gradient for dark mode
             return LinearGradient(
-                gradient: Gradient(colors: [
-                    primaryColor.opacity(0.1),
-                    secondaryColor.opacity(0.1)
-                ]),
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+                gradient: Gradient(colors: [primaryColor.opacity(0.1), secondaryColor.opacity(0.1)]),
+                startPoint: .topLeading, endPoint: .bottomTrailing
             )
         }
     }
-    
+
     var onboardingGradient: LinearGradient {
         LinearGradient(
             gradient: Gradient(colors: [
-                Color(red: 0.4, green: 0.2, blue: 0.8),  // Deep purple
+                Color(red: 0.4, green: 0.2, blue: 0.8),
                 Color.purple,
-                Color(red: 0.7, green: 0.4, blue: 1.0),  // Medium purple
-                Color(red: 0.9, green: 0.7, blue: 1.0)   // Light purple
+                Color(red: 0.7, green: 0.4, blue: 1.0),
+                Color(red: 0.9, green: 0.7, blue: 1.0)
             ]),
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
+            startPoint: .topLeading, endPoint: .bottomTrailing
         )
     }
 }

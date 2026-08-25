@@ -77,7 +77,7 @@ struct SocialMediaSelectionView: View {
             .environmentObject(appState)
         }
         .fullScreenCover(isPresented: $showingHardPaywall) {
-            HardPaywallView(
+            SubscriptionPaywallView(
                 onSubscribe: { customerInfo in
                     appState.updateSubscriptionStatus(customerInfo: customerInfo)
                     showingHardPaywall = false
@@ -86,8 +86,8 @@ struct SocialMediaSelectionView: View {
                         showingCaptionResult = true
                     }
                 },
-                onExitApp: {
-                    exit(0)
+                onDismiss: {
+                    showingHardPaywall = false
                 }
             )
             .environmentObject(appState)
@@ -95,13 +95,15 @@ struct SocialMediaSelectionView: View {
     }
     
     private func handlePlatformSelection(_ platform: SocialMediaPlatform) {
-        if appState.isSubscriber {
-            // User is subscribed, allow access
+        // Subscribers and free users with credits left both go straight through.
+        // v1.0 showed a hard paywall to every non-subscriber here, so no free user
+        // could ever generate a single caption.
+        if appState.canGenerate() {
             selectedPlatform = platform
             showingCaptionResult = true
         } else {
-            // User is not subscribed, remember platform and show hard paywall
             selectedPlatform = platform
+            appState.paywallTrigger = .outOfCredits
             showingHardPaywall = true
         }
     }

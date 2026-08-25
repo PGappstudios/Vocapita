@@ -55,13 +55,14 @@ struct RecordingView: View {
                 SocialMediaSelectionView(transcribedText: voiceRecorder.transcription)
             }
             .fullScreenCover(isPresented: $showingUsageLimitPaywall) {
-                HardPaywallView(
+                SubscriptionPaywallView(
                     onSubscribe: { customerInfo in
                         appState.completeSubscription(customerInfo: customerInfo)
                         showingUsageLimitPaywall = false
                     },
-                    onExitApp: {
-                        appState.dismissPaywallAndExitApp()
+                    onDismiss: {
+                        appState.dismissPaywall()
+                        showingUsageLimitPaywall = false
                     }
                 )
                 .environmentObject(appState)

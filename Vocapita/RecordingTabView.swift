@@ -6,7 +6,6 @@ struct RecordingTabView: View {
     
     @State private var recordingTime: TimeInterval = 0
     @State private var timer: Timer?
-    @State private var showingDailyLimitAlert = false
     @State private var showingSocialMediaSelection = false
     
     var body: some View {
@@ -78,35 +77,35 @@ struct RecordingTabView: View {
             )
             .navigationTitle("Record")
             .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if !appState.isSubscriber {
+                        Button {
+                            appState.presentPaywall(trigger: .userTapped)
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "bolt.fill").font(.system(size: 11, weight: .bold))
+                                Text("\(appState.remainingFreeGenerations) left")
+                                    .font(.system(size: 13, weight: .semibold))
+                            }
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 6)
+                            .background(appState.primaryColor, in: Capsule())
+                        }
+                    }
+                }
+            }
             .sheet(isPresented: $showingSocialMediaSelection) {
                 SocialMediaSelectionView(transcribedText: voiceRecorder.transcription)
             }
-            .alert("Daily Limit Reached", isPresented: $showingDailyLimitAlert) {
-                Button("OK") {
-                    HapticManager.shared.lightImpact()
-                }
-            } message: {
-                Text("You've reached your daily limit of 30 voice-to-text conversions. Try again tomorrow!")
-            }
             .onAppear {
-                // Connect AppState to VoiceRecorderManager
                 voiceRecorder.appState = appState
-                
-                // Refresh usage count to ensure accurate tracking
-                appState.refreshUsageCount()
             }
             .onDisappear {
                 // Cleanup timer when view disappears
                 timer?.invalidate()
                 timer = nil
-            }
-            .onChange(of: voiceRecorder.isTranscribing) { _, isTranscribing in
-                // Refresh usage count when transcription completes
-                if !isTranscribing && !voiceRecorder.transcription.isEmpty {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                        appState.refreshUsageCount()
-                    }
-                }
             }
         }
     }
@@ -226,10 +225,10 @@ struct RecordingTabView: View {
         if voiceRecorder.isRecording {
             stopRecording()
         } else {
-            // Check if user can use voice to text
-            if !appState.canUseVoiceToText() {
-                // Show daily limit alert
-                showingDailyLimitAlert = true
+            // Out of free credits -> paywall. v1.0 showed a dead-end alert
+            // ("try again tomorrow") which sold nothing and just lost the user.
+            guard appState.canGenerate() else {
+                appState.presentPaywall(trigger: .outOfCredits)
                 return
             }
             startRecording()

@@ -1,243 +1,218 @@
 import Foundation
 
-class ChatGPTService {
+/// Talks to our own backend proxy, never directly to OpenAI.
+///
+/// The app sends *structured parameters* (text, platform, tone) — never a raw
+/// prompt. That way the proxy cannot be abused as a free general-purpose LLM
+/// endpoint by anyone who reverse-engineers the app.
+final class ChatGPTService {
     static let shared = ChatGPTService()
-    
     private init() {}
-    
+
+    private let session: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = 60
+        config.timeoutIntervalForResource = 120
+        return URLSession(configuration: config)
+    }()
+
+    // MARK: - Transcription
+
     func transcribeAudio(from audioURL: URL) async throws -> String {
-        print("Starting transcription with OpenAI Whisper API")
-        print("Audio file URL: \(audioURL)")
-        
-        // Verify API key exists
-        let apiKey = Config.chatGPTAPIKey
-        guard !apiKey.isEmpty && apiKey != "your_api_key_here" else {
-            print("API key is not configured properly")
-            throw ChatGPTError.apiError(401, "OpenAI API key is not configured. Please set your API key in Config.swift or environment variables.")
-        }
-        
-        print("Using API key: \(apiKey.prefix(10))...")
-        
-        let url = URL(string: Config.openAIBaseURL + Config.whisperEndpoint)!
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        
-        // Create multipart form data
-        let boundary = UUID().uuidString
-        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        
-        let httpBody = try createMultipartBody(
-            audioURL: audioURL,
-            boundary: boundary
-        )
-        request.httpBody = httpBody
-        
-        print("Request URL: \(url)")
-        print("Request body size: \(httpBody.count) bytes")
-        
-        let (data, response) = try await URLSession.shared.data(for: request)
-        
-        guard let httpResponse = response as? HTTPURLResponse else {
-            print("Invalid response type")
-            throw ChatGPTError.invalidResponse
-        }
-        
-        print("HTTP Status Code: \(httpResponse.statusCode)")
-        
-        guard httpResponse.statusCode == 200 else {
-            let errorMessage = String(data: data, encoding: .utf8) ?? "Unknown error"
-            print("API Error (\(httpResponse.statusCode)): \(errorMessage)")
-            throw ChatGPTError.apiError(httpResponse.statusCode, errorMessage)
-        }
-        
+        guard Config.isProxyConfigured else { throw ChatGPTError.proxyNotConfigured }
+
+        let audioData: Data
         do {
-            let transcriptionResponse = try JSONDecoder().decode(TranscriptionResponse.self, from: data)
-            print("Transcription completed successfully")
-            return transcriptionResponse.text
+            audioData = try Data(contentsOf: audioURL)
         } catch {
-            print("Failed to decode transcription response: \(error)")
-            let responseString = String(data: data, encoding: .utf8) ?? "Unable to decode response"
-            print("Raw response: \(responseString)")
-            throw ChatGPTError.invalidResponse
-        }
-    }
-    
-    private func createMultipartBody(audioURL: URL, boundary: String) throws -> Data {
-        print("Creating multipart body for audio file")
-        var body = Data()
-        
-        // Add audio file
-        body.append("--\(boundary)\r\n".data(using: .utf8)!)
-        body.append("Content-Disposition: form-data; name=\"file\"; filename=\"audio.m4a\"\r\n".data(using: .utf8)!)
-        body.append("Content-Type: audio/m4a\r\n\r\n".data(using: .utf8)!)
-        
-        do {
-            let audioData = try Data(contentsOf: audioURL)
-            print("Audio data loaded: \(audioData.count) bytes")
-            body.append(audioData)
-        } catch {
-            print("Failed to load audio data: \(error)")
             throw ChatGPTError.noAudioData
         }
-        
-        body.append("\r\n".data(using: .utf8)!)
-        
-        // Add model parameter
-        body.append("--\(boundary)\r\n".data(using: .utf8)!)
-        body.append("Content-Disposition: form-data; name=\"model\"\r\n\r\n".data(using: .utf8)!)
-        body.append("whisper-1\r\n".data(using: .utf8)!)
-        
-        // Language parameter removed - Whisper will auto-detect the language
-        // This enables support for 99+ languages including Spanish, Portuguese, French, German, etc.
-        
-        // Add response format
-        body.append("--\(boundary)\r\n".data(using: .utf8)!)
-        body.append("Content-Disposition: form-data; name=\"response_format\"\r\n\r\n".data(using: .utf8)!)
-        body.append("json\r\n".data(using: .utf8)!)
-        
-        // Close boundary
-        body.append("--\(boundary)--\r\n".data(using: .utf8)!)
-        
-        print("Multipart body created: \(body.count) bytes total")
-        return body
-    }
-    
-    func generateCaption(from text: String, for platform: SocialMediaPlatform) async throws -> String {
-        let url = URL(string: Config.openAIBaseURL + "/chat/completions")!
+        guard !audioData.isEmpty else { throw ChatGPTError.noAudioData }
+
+        let url = URL(string: Config.proxyBaseURL + Config.transcribeEndpoint)!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.setValue("Bearer \(Config.chatGPTAPIKey)", forHTTPHeaderField: "Authorization")
+        request.setValue(Config.deviceID, forHTTPHeaderField: "X-Device-ID")
+
+        let boundary = UUID().uuidString
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+
+        var body = Data()
+        body.appendFormField(boundary: boundary, name: "file",
+                             filename: "audio.m4a", mimeType: "audio/m4a", data: audioData)
+        body.append("--\(boundary)--\r\n".data(using: .utf8)!)
+        request.httpBody = body
+
+        let data = try await perform(request)
+        let decoded = try decode(TranscriptionResponse.self, from: data)
+        let text = decoded.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { throw ChatGPTError.emptyTranscription }
+        return text
+    }
+
+    // MARK: - Caption generation
+
+    func generateCaption(from text: String,
+                         for platform: SocialMediaPlatform,
+                         tone: CaptionTone = .auto) async throws -> String {
+        guard Config.isProxyConfigured else { throw ChatGPTError.proxyNotConfigured }
+
+        let url = URL(string: Config.proxyBaseURL + Config.captionEndpoint)!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        
-        let style = CaptionStyle.style(for: platform)
-        let prompt = createCaptionPrompt(text: text, style: style)
-        
-        let requestBody = ChatCompletionRequest(
-            model: "gpt-4",
-            messages: [
-                ChatMessage(role: "system", content: prompt.systemMessage),
-                ChatMessage(role: "user", content: prompt.userMessage)
-            ],
-            maxTokens: 500,
-            temperature: 0.7
+        request.setValue(Config.deviceID, forHTTPHeaderField: "X-Device-ID")
+        request.httpBody = try JSONEncoder().encode(
+            CaptionRequest(text: text, platform: platform.rawValue, tone: tone.rawValue)
         )
-        
-        let jsonData = try JSONEncoder().encode(requestBody)
-        request.httpBody = jsonData
-        
-        let (data, response) = try await URLSession.shared.data(for: request)
-        
-        guard let httpResponse = response as? HTTPURLResponse else {
+
+        let data = try await perform(request)
+        let decoded = try decode(CaptionResponse.self, from: data)
+        return decoded.caption.strippingWrappingQuotes()
+    }
+
+    // MARK: - Shared plumbing
+
+    private func perform(_ request: URLRequest) async throws -> Data {
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch let error as URLError where error.code == .notConnectedToInternet {
+            throw ChatGPTError.offline
+        } catch let error as URLError where error.code == .timedOut {
+            throw ChatGPTError.timedOut
+        }
+
+        guard let http = response as? HTTPURLResponse else { throw ChatGPTError.invalidResponse }
+
+        switch http.statusCode {
+        case 200:
+            return data
+        case 429:
+            throw ChatGPTError.rateLimited
+        case 500...599:
+            throw ChatGPTError.serverUnavailable
+        default:
+            let message = (try? decode(ProxyErrorResponse.self, from: data))?.error
+                ?? "Something went wrong. Please try again."
+            throw ChatGPTError.apiError(http.statusCode, message)
+        }
+    }
+
+    private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        do {
+            return try JSONDecoder().decode(type, from: data)
+        } catch {
             throw ChatGPTError.invalidResponse
         }
-        
-        guard httpResponse.statusCode == 200 else {
-            let errorMessage = String(data: data, encoding: .utf8) ?? "Unknown error"
-            print("API Error (\(httpResponse.statusCode)): \(errorMessage)")
-            throw ChatGPTError.apiError(httpResponse.statusCode, errorMessage)
-        }
-        
-        let chatResponse = try JSONDecoder().decode(ChatCompletionResponse.self, from: data)
-        let rawCaption = chatResponse.choices.first?.message.content ?? "Unable to generate caption"
-        
-        // Remove surrounding quotes if present
-        let cleanCaption = rawCaption.trimmingCharacters(in: .whitespacesAndNewlines)
-        if cleanCaption.hasPrefix("\"") && cleanCaption.hasSuffix("\"") && cleanCaption.count > 1 {
-            return String(cleanCaption.dropFirst().dropLast())
-        }
-        
-        return cleanCaption
-    }
-    
-    private func createCaptionPrompt(text: String, style: CaptionStyle) -> (systemMessage: String, userMessage: String) {
-        let systemMessage = """
-        You are a social media expert specializing in creating engaging content for \(style.platform.displayName).
-        
-        Platform: \(style.platform.displayName)
-        Tone: \(style.tone)
-        Character Limit: \(style.characterLimit)
-        Recommended Hashtags: \(style.hashtagCount)
-        
-        Special Instructions: \(style.specialInstructions)
-        
-        Rules:
-        1. PRESERVE THE ORIGINAL LANGUAGE - Write the caption in the same language as the input text
-        2. Stay within the character limit
-        3. Use appropriate hashtags (\(style.hashtagCount) recommended)
-        4. Match the platform's typical \(style.tone) tone
-        5. Make it engaging and shareable
-        6. Include relevant emojis where appropriate
-        7. Optimize for the platform's algorithm and user behavior
-        8. DO NOT surround the caption with quotation marks - return the raw caption text only
-        """
-        
-        let userMessage = """
-        Convert this transcribed text into an optimized \(style.platform.displayName) caption:
-        
-        "\(text)"
-        
-        IMPORTANT: 
-        - Keep the caption in the SAME LANGUAGE as the original text
-        - DO NOT put the caption in quotation marks
-        - Return only the raw caption text ready to post
-        - If the input is in Spanish, write the caption in Spanish. If it's in Portuguese, write in Portuguese, etc.
-        - Only the hashtags can be in English if they are commonly used that way
-        
-        Create a caption that's perfectly tailored for \(style.platform.displayName) with the right tone, hashtags, and formatting.
-        """
-        
-        return (systemMessage, userMessage)
     }
 }
 
-// MARK: - Response Models
-struct TranscriptionResponse: Codable {
+// MARK: - Tone
+
+/// User-facing caption tone. `.auto` lets the model pick based on the platform.
+enum CaptionTone: String, CaseIterable, Identifiable {
+    case auto, funny, professional, story, hook, inspirational
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .auto: return "Auto"
+        case .funny: return "Funny"
+        case .professional: return "Professional"
+        case .story: return "Story"
+        case .hook: return "Hook"
+        case .inspirational: return "Inspirational"
+        }
+    }
+
+    var iconName: String {
+        switch self {
+        case .auto: return "wand.and.stars"
+        case .funny: return "face.smiling"
+        case .professional: return "briefcase"
+        case .story: return "book"
+        case .hook: return "bolt"
+        case .inspirational: return "sparkles"
+        }
+    }
+}
+
+// MARK: - Wire models
+
+private struct CaptionRequest: Encodable {
+    let text: String
+    let platform: String
+    let tone: String
+}
+
+private struct CaptionResponse: Decodable {
+    let caption: String
+}
+
+private struct TranscriptionResponse: Decodable {
     let text: String
 }
 
-struct ChatCompletionRequest: Codable {
-    let model: String
-    let messages: [ChatMessage]
-    let maxTokens: Int
-    let temperature: Double
-    
-    enum CodingKeys: String, CodingKey {
-        case model, messages, temperature
-        case maxTokens = "max_tokens"
-    }
+private struct ProxyErrorResponse: Decodable {
+    let error: String
 }
 
-struct ChatMessage: Codable {
-    let role: String
-    let content: String
-}
+// MARK: - Errors
 
-struct ChatCompletionResponse: Codable {
-    let choices: [ChatChoice]
-}
-
-struct ChatChoice: Codable {
-    let message: ChatMessage
-}
-
-// MARK: - Error Types
 enum ChatGPTError: Error, LocalizedError {
     case invalidResponse
     case apiError(Int, String)
     case noAudioData
-    case invalidAudioFormat
-    
+    case emptyTranscription
+    case offline
+    case timedOut
+    case rateLimited
+    case serverUnavailable
+    case proxyNotConfigured
+
+    /// Short, human message. Never leaks status codes or server internals to users.
     var errorDescription: String? {
         switch self {
-        case .invalidResponse:
-            return "Invalid response from server"
-        case .apiError(let code, let message):
-            return "API Error (\(code)): \(message)"
+        case .invalidResponse, .apiError:
+            return "Something went wrong. Please try again."
         case .noAudioData:
-            return "No audio data available"
-        case .invalidAudioFormat:
-            return "Invalid audio format"
+            return "That recording came out empty. Try again and speak a little longer."
+        case .emptyTranscription:
+            return "We couldn't hear anything. Try again somewhere quieter."
+        case .offline:
+            return "You're offline. Reconnect and try again."
+        case .timedOut:
+            return "That took too long. Check your connection and try again."
+        case .rateLimited:
+            return "Whoa, slow down! Give it a few seconds and try again."
+        case .serverUnavailable:
+            return "Our servers are having a moment. Try again shortly."
+        case .proxyNotConfigured:
+            return "The app isn't configured yet. Please update to the latest version."
         }
+    }
+}
+
+// MARK: - Helpers
+
+private extension Data {
+    mutating func appendFormField(boundary: String, name: String, filename: String,
+                                  mimeType: String, data: Data) {
+        append("--\(boundary)\r\n".data(using: .utf8)!)
+        append("Content-Disposition: form-data; name=\"\(name)\"; filename=\"\(filename)\"\r\n".data(using: .utf8)!)
+        append("Content-Type: \(mimeType)\r\n\r\n".data(using: .utf8)!)
+        append(data)
+        append("\r\n".data(using: .utf8)!)
+    }
+}
+
+private extension String {
+    func strippingWrappingQuotes() -> String {
+        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count > 1, trimmed.hasPrefix("\""), trimmed.hasSuffix("\"") else { return trimmed }
+        return String(trimmed.dropFirst().dropLast())
     }
 }

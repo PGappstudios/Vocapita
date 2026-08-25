@@ -176,15 +176,9 @@ class VoiceRecorderManager: ObservableObject {
                         self.onTranscriptionComplete?(transcribedText, duration)
                     }
                     
-                    // Increment usage count for successful transcription
-                    if let appState = self.appState, !appState.isSubscriber {
-                        appState.incrementUsage()
-                        print("✅ Usage incremented. New count: \(appState.dailyUsageCount)/\(AppState.dailyFreeLimit)")
-                    } else if self.appState?.isSubscriber == true {
-                        print("✅ Subscriber - unlimited usage")
-                    } else {
-                        print("⚠️ AppState not connected - usage not tracked")
-                    }
+                    // Transcription itself is free. A free credit is consumed only
+                    // when a caption is successfully generated — that is the moment
+                    // the user actually receives the value they'd pay for.
                 }
                 
                 // Clean up the temporary audio file
@@ -192,7 +186,7 @@ class VoiceRecorderManager: ObservableObject {
                 
             } catch {
                 await MainActor.run {
-                    self.errorMessage = "Transcription failed: \(error.localizedDescription)"
+                    self.errorMessage = error.localizedDescription
                     self.isTranscribing = false
                     print("❌ Transcription error: \(error)")
                     

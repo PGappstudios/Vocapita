@@ -1,36 +1,35 @@
 import Foundation
 
+/// App configuration.
+///
+/// ⚠️ NO API KEYS LIVE IN THIS FILE — OR ANYWHERE IN THE APP.
+/// Anything compiled into the binary can be extracted from the IPA by anyone
+/// who downloads the app. v1.0 shipped a live OpenAI key this way.
+///
+/// All OpenAI calls now go through our own backend proxy, which holds the key
+/// server-side and enforces per-device rate limits. The model choice also lives
+/// server-side so it can be changed without shipping an app update.
 struct Config {
-    static var chatGPTAPIKey: String {
-        // First, try to get from environment variable (recommended for production)
-        if let apiKey = ProcessInfo.processInfo.environment["CHATGPT_API_KEY"], !apiKey.isEmpty {
-            return apiKey
-        }
-        
-        // Fallback: You can paste your API key here for testing (NOT recommended for production)
-        // Replace "your_api_key_here" with your actual ChatGPT API key
-        let hardcodedKey = "your_api_key_here"
-        
-        return hardcodedKey
-    }
-    
-    static let openAIBaseURL = "https://api.openai.com/v1"
-    static let whisperEndpoint = "/audio/transcriptions"
-}
 
-// MARK: - Setup Instructions
-/*
- To add your ChatGPT API key:
- 
- OPTION 1 (Recommended - Secure):
- 1. In Xcode, go to Product → Scheme → Edit Scheme
- 2. Select "Run" on the left
- 3. Go to "Environment Variables" tab
- 4. Click "+" and add:
-    Name: CHATGPT_API_KEY
-    Value: [your actual API key]
- 
- OPTION 2 (For testing only):
- Replace "your_api_key_here" above with your actual API key.
- ⚠️ WARNING: Never commit real API keys to version control!
- */
+    /// Base URL of the Cloud Functions proxy.
+    /// Set this to the deployed function URL before archiving.
+    static let proxyBaseURL = "https://us-central1-REPLACE-ME.cloudfunctions.net"
+
+    static let transcribeEndpoint = "/transcribe"
+    static let captionEndpoint = "/caption"
+
+    /// Stable per-install identifier, sent to the proxy for abuse rate-limiting.
+    /// Not tied to any personal data; regenerates if the app is deleted.
+    static var deviceID: String {
+        let key = "vocapita.deviceID"
+        if let existing = UserDefaults.standard.string(forKey: key) { return existing }
+        let new = UUID().uuidString
+        UserDefaults.standard.set(new, forKey: key)
+        return new
+    }
+
+    /// True once a real proxy URL has been configured.
+    static var isProxyConfigured: Bool {
+        !proxyBaseURL.contains("REPLACE-ME")
+    }
+}

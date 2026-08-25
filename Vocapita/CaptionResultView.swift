@@ -250,6 +250,11 @@ struct CaptionResultView: View {
                 await MainActor.run {
                     self.generatedCaption = caption
                     self.isGenerating = false
+
+                    // Consume a free credit only on success, so a network error
+                    // never silently burns one of the three free tries.
+                    appState.consumeFreeGeneration()
+                    appState.recordSuccessfulGeneration()
                 }
             } catch {
                 await MainActor.run {

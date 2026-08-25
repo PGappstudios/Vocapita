@@ -11,9 +11,9 @@ import RevenueCat
 @main
 struct VocapitaApp: App {
     @StateObject private var appState = AppState()
-    
+
     init() {
-        Purchases.logLevel = .debug
+        Purchases.logLevel = .error
         Purchases.configure(withAPIKey: "appl_EBunUrcqZnwxIXTPXhGamINMera")
     }
 
@@ -22,39 +22,25 @@ struct VocapitaApp: App {
             Group {
                 if appState.showingOnboarding {
                     OnboardingView()
-                        .environmentObject(appState)
-                        .transition(.asymmetric(
-                            insertion: .move(edge: .trailing),
-                            removal: .move(edge: .leading)
-                        ))
-                } else if appState.showingPaywall {
-                    HardPaywallView(
-                        onSubscribe: { customerInfo in
-                            appState.completeSubscription(customerInfo: customerInfo)
-                        },
-                        onExitApp: {
-                            appState.dismissPaywallAndExitApp()
-                        }
-                    )
-                    .environmentObject(appState)
-                    .transition(.asymmetric(
-                        insertion: .move(edge: .bottom),
-                        removal: .move(edge: .bottom)
-                    ))
+                        .transition(.opacity)
                 } else {
-                    // Show main app for both subscribers and free users with usage limits
                     MainTabView()
-                        .environmentObject(appState)
-                        .preferredColorScheme(appState.currentTheme.colorScheme)
-                        .transition(.asymmetric(
-                            insertion: .move(edge: .trailing),
-                            removal: .move(edge: .leading)
-                        ))
+                        .transition(.opacity)
                 }
             }
-            .animation(.easeInOut(duration: 0.5), value: appState.showingOnboarding)
-            .animation(.easeInOut(duration: 0.5), value: appState.showingPaywall)
-            .animation(.easeInOut(duration: 0.5), value: appState.isSubscriber)
+            .environmentObject(appState)
+            .preferredColorScheme(appState.currentTheme.colorScheme)
+            .animation(.easeInOut(duration: 0.35), value: appState.showingOnboarding)
+            // The paywall is a cover over the app, not a replacement for it.
+            // v1.0 swapped the whole root view out and force-quit on dismiss, so
+            // non-subscribers never reached the product at all.
+            .fullScreenCover(isPresented: $appState.showingPaywall) {
+                SubscriptionPaywallView(
+                    onSubscribe: { appState.completeSubscription(customerInfo: $0) },
+                    onDismiss: { appState.dismissPaywall() }
+                )
+                .environmentObject(appState)
+            }
         }
     }
 }
