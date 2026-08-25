@@ -11,7 +11,8 @@ enum OutputLanguage: String, CaseIterable, Identifiable, Codable {
     case english, spanish, portuguesePT, portugueseBR, french, german, italian
     case dutch, polish, swedish, norwegian, danish, finnish, greek, czech
     case romanian, hungarian, ukrainian, russian, turkish, arabic, hebrew
-    case hindi, indonesian, malay, vietnamese, thai, filipino
+    case hindi, bengali, urdu, punjabi, marathi, tamil, telugu
+    case indonesian, malay, vietnamese, thai, filipino, persian, swahili
     case japanese, korean, chineseSimplified, chineseTraditional
 
     var id: String { rawValue }
@@ -44,6 +45,14 @@ enum OutputLanguage: String, CaseIterable, Identifiable, Codable {
         case .arabic:              return "العربية"
         case .hebrew:              return "עברית"
         case .hindi:               return "हिन्दी"
+        case .bengali:             return "বাংলা"
+        case .urdu:                return "اردو"
+        case .punjabi:             return "ਪੰਜਾਬੀ"
+        case .marathi:             return "मराठी"
+        case .tamil:               return "தமிழ்"
+        case .telugu:              return "తెలుగు"
+        case .persian:             return "فارسی"
+        case .swahili:             return "Kiswahili"
         case .indonesian:          return "Bahasa Indonesia"
         case .malay:               return "Bahasa Melayu"
         case .vietnamese:          return "Tiếng Việt"
@@ -82,6 +91,14 @@ enum OutputLanguage: String, CaseIterable, Identifiable, Codable {
         case .arabic:              return "🇸🇦"
         case .hebrew:              return "🇮🇱"
         case .hindi:               return "🇮🇳"
+        case .bengali:             return "🇧🇩"
+        case .urdu:                return "🇵🇰"
+        case .punjabi:             return "🇮🇳"
+        case .marathi:             return "🇮🇳"
+        case .tamil:               return "🇮🇳"
+        case .telugu:              return "🇮🇳"
+        case .persian:             return "🇮🇷"
+        case .swahili:             return "🇰🇪"
         case .indonesian:          return "🇮🇩"
         case .malay:               return "🇲🇾"
         case .vietnamese:          return "🇻🇳"
@@ -123,6 +140,14 @@ enum OutputLanguage: String, CaseIterable, Identifiable, Codable {
         case .arabic:              return "Arabic"
         case .hebrew:              return "Hebrew"
         case .hindi:               return "Hindi"
+        case .bengali:             return "Bengali"
+        case .urdu:                return "Urdu"
+        case .punjabi:             return "Punjabi"
+        case .marathi:             return "Marathi"
+        case .tamil:               return "Tamil"
+        case .telugu:              return "Telugu"
+        case .persian:             return "Persian (Farsi)"
+        case .swahili:             return "Swahili"
         case .indonesian:          return "Indonesian"
         case .malay:               return "Malay"
         case .vietnamese:          return "Vietnamese"
@@ -143,13 +168,22 @@ enum OutputLanguage: String, CaseIterable, Identifiable, Codable {
         case .portugueseBR:       return "Português BR"
         case .chineseSimplified:  return "中文"
         case .chineseTraditional: return "繁體"
+        case .english:            return "English"
+        case .hindi:              return "हिन्दी"
+        case .arabic:             return "العربية"
+        case .japanese:           return "日本語"
         default:                  return nativeName
         }
     }
 
-    /// The languages offered first, before the full alphabetical list.
+    /// Offered first, before the full list. Ordered roughly by number of
+    /// speakers worldwide, with both Portuguese variants kept near the top
+    /// because they are this app's home market.
     static let popular: [OutputLanguage] = [
-        .auto, .english, .spanish, .portuguesePT, .portugueseBR, .french, .german
+        .auto,
+        .english, .chineseSimplified, .hindi, .spanish, .arabic,
+        .french, .portuguesePT, .portugueseBR, .russian,
+        .japanese, .german, .indonesian, .italian
     ]
 
     static var others: [OutputLanguage] {
