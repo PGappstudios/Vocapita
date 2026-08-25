@@ -22,6 +22,7 @@ final class OnboardingModel: ObservableObject {
     @Published var topics: Set<String> = []
     @Published var platform: SocialMediaPlatform?
     @Published var language: OutputLanguage = .deviceDefault
+    @Published var persona: OnboardingPersona?
     @Published var goal: String?
 
     // Act 3
@@ -165,4 +166,96 @@ enum OnboardingContent {
         "Stop stressing about it",
         "Get my business seen"
     ]
+}
+
+
+// MARK: - Who's using this
+
+/// The app serves several quite different people, and a single pitch serves
+/// none of them well. Asking once lets the rest of the onboarding speak to the
+/// reason THEY opened it.
+enum OnboardingPersona: String, CaseIterable, Identifiable {
+    case creator      = "I post as a creator"
+    case selling      = "I promote a product or business"
+    case ratherTalk   = "I'd just rather talk than type"
+    case typingIsHard = "Typing is hard for me"
+    case personal     = "Personal posts and messages"
+
+    var id: String { rawValue }
+
+    var emoji: String {
+        switch self {
+        case .creator:      return "🎬"
+        case .selling:      return "🛍️"
+        case .ratherTalk:   return "🗣️"
+        case .typingIsHard: return "♿️"
+        case .personal:     return "💬"
+        }
+    }
+
+    /// The line that follows the bombshell, in their terms.
+    func bridgeLine(name: String) -> String {
+        switch self {
+        case .creator:
+            return "You shouldn't be spending your best hours on captions, \(name). Post more, write less."
+        case .selling:
+            return "Every post you skip is a customer who never saw you, \(name). Let's fix the slow part."
+        case .ratherTalk:
+            return "You already know what you want to say, \(name). You just don't want to type it."
+        case .typingIsHard:
+            return "Your phone should meet you where you are, \(name). Talking is enough."
+        case .personal:
+            return "It should take seconds, \(name). Not twenty minutes of staring."
+        }
+    }
+
+    /// Four moments in a day, written for this person specifically.
+    var moments: [(String, String, String, String)] {
+        switch self {
+        case .creator:
+            return [
+                ("8:12",  "camera.fill",      "Straight after the shoot",
+                 "Caption the reel while the idea is still fresh, not three days later."),
+                ("13:40", "globe",            "Reaching further",
+                 "Same post, written in English, in front of an audience ten times the size."),
+                ("18:30", "bubble.left.fill", "Keeping up",
+                 "Answer the comments properly instead of leaving them sitting there."),
+                ("21:05", "calendar",         "Tomorrow, tonight",
+                 "Line up the next three posts from the sofa.")
+            ]
+        case .selling:
+            return [
+                ("8:12",  "shippingbox.fill", "New stock in",
+                 "Photograph it, talk about it, post it — before you open the shop."),
+                ("13:40", "globe",            "Selling abroad",
+                 "Describe the product once. Post it in Spanish, German, whatever you need."),
+                ("18:30", "envelope.fill",    "The supplier email",
+                 "The one you've been putting off since Monday. Talk it, send it."),
+                ("21:05", "megaphone.fill",   "The weekend offer",
+                 "Written and scheduled in the time it takes to make tea.")
+            ]
+        case .typingIsHard:
+            return [
+                ("8:12",  "hand.wave.fill",   "No keyboard",
+                 "Hold one button and speak. That's the whole interaction."),
+                ("13:40", "textformat.size",  "Nothing to squint at",
+                 "Everything comes back in one place, in large clear text."),
+                ("18:30", "envelope.fill",    "The long email",
+                 "Say it once. No hunting for keys, no autocorrect fighting you."),
+                ("21:05", "checkmark.circle.fill", "Sent, not abandoned",
+                 "The message that would have waited a week goes tonight.")
+            ]
+        case .ratherTalk, .personal:
+            return [
+                ("8:12",  "figure.walk",      "In the car park",
+                 "Post the gym photo before you've got your keys out."),
+                ("13:40", "envelope.fill",    "While the kettle boils",
+                 "That email you've been putting off since Monday. Talk it, send it."),
+                ("18:30", "bubble.left.fill", "Walking home",
+                 "Reply to the group chat properly, instead of a thumbs up."),
+                ("21:05", "moon.stars.fill",  "On the sofa",
+                 "Line up tomorrow's post without opening a laptop.")
+            ]
+        }
+    }
 }

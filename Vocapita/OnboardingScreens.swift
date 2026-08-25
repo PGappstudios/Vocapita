@@ -935,21 +935,18 @@ struct OnboardingFeatureShowcaseStep: View {
 /// user recognises their own day and pictures themselves using it, which is a
 /// different mental act from agreeing with a claim.
 struct OnboardingDailyLifeStep: View {
-    let name: String
+    @ObservedObject var model: OnboardingModel
     let onContinue: () -> Void
 
     @State private var shown = 0
 
-    private let moments: [(String, String, String, String)] = [
-        ("8:12",  "figure.walk",       "In the car park",
-         "Post the gym photo before you've even got your keys out."),
-        ("13:40", "envelope.fill",     "While the kettle boils",
-         "That client email you've been putting off since Monday. Talk it, send it."),
-        ("18:30", "bubble.left.fill",  "Walking home",
-         "Reply to the group chat properly, instead of a thumbs up."),
-        ("21:05", "moon.stars.fill",   "On the sofa",
-         "Line up tomorrow's post without opening a laptop.")
-    ]
+    private var name: String { model.firstName }
+
+    /// Written for whoever they said they were. A shop owner's day and a
+    /// creator's day are not the same day.
+    private var moments: [(String, String, String, String)] {
+        model.persona?.moments ?? OnboardingPersona.personal.moments
+    }
 
     var body: some View {
         StoryScreen(cta: "That'd be useful", action: onContinue) {
@@ -1113,5 +1110,82 @@ struct OnboardingAdvantagesStep: View {
             RoundedRectangle(cornerRadius: 13)
                 .stroke(isAfter ? AppColor.coral.opacity(0.25) : AppColor.hairline, lineWidth: 1)
         )
+    }
+}
+
+// MARK: - Screen 5 · Who this is for
+
+/// Four quite different people use this app for four different reasons. Showing
+/// the range early means someone who isn't a creator — the shop owner, the
+/// person for whom typing hurts — recognises themselves instead of assuming
+/// this is an influencer tool and closing it.
+struct OnboardingWhoItsForStep: View {
+    let onContinue: () -> Void
+
+    @State private var shown = 0
+
+    private let audiences: [(String, String, String)] = [
+        ("🎬", "Creators",
+         "Post more often without losing hours to the caption box — and reach people who don't speak your language."),
+        ("🛍️", "Small businesses",
+         "Describe a product once, then sell it in every country you ship to."),
+        ("♿️", "Anyone who finds typing hard",
+         "Vision, dexterity, or just hating tiny keyboards. Holding a button and talking is the whole thing."),
+        ("💬", "People with better things to do",
+         "You knew what you wanted to say twenty minutes ago. Say it and move on.")
+    ]
+
+    var body: some View {
+        StoryScreen(cta: "Makes sense", action: onContinue) {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Who uses this?")
+                        .font(AppFont.display(30))
+                        .foregroundStyle(AppColor.ink)
+                        .padding(.top, 12)
+
+                    Text("Different people, same problem: the talking is easy, the typing isn't.")
+                        .font(AppFont.body(15))
+                        .foregroundStyle(AppColor.inkSoft)
+                        .lineSpacing(2)
+                        .padding(.bottom, 2)
+
+                    ForEach(Array(audiences.enumerated()), id: \.offset) { index, audience in
+                        HStack(alignment: .top, spacing: 13) {
+                            Text(audience.0).font(.system(size: 26))
+
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(audience.1)
+                                    .font(AppFont.headline(16))
+                                    .foregroundStyle(AppColor.ink)
+                                Text(audience.2)
+                                    .font(AppFont.body(14))
+                                    .foregroundStyle(AppColor.inkSoft)
+                                    .lineSpacing(2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+
+                            Spacer(minLength: 0)
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(AppColor.hairline, lineWidth: 1))
+                        .opacity(index < shown ? 1 : 0)
+                        .offset(y: index < shown ? 0 : 14)
+                        .animation(.spring(response: 0.45, dampingFraction: 0.85), value: shown)
+                    }
+                }
+                .padding(.bottom, 16)
+            }
+        }
+        .onAppear {
+            for index in 1...audiences.count {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * 0.2) {
+                    shown = index
+                    HapticManager.shared.lightImpact()
+                }
+            }
+        }
     }
 }

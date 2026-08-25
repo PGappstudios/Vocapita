@@ -14,7 +14,7 @@ struct OnboardingView: View {
     @StateObject private var model = OnboardingModel()
     @State private var showingLanguagePicker = false
 
-    private let lastStep = 27
+    private let lastStep = 29
 
     var body: some View {
         ZStack {
@@ -76,35 +76,37 @@ struct OnboardingView: View {
         case 1:  problem
         case 2:  solution
         case 3:  OnboardingWhatItWritesStep { advance() }
-        case 4:  nameStep
-        case 5:  frequencyStep
-        case 6:  timeStep
-        case 7:  bombshell
-        case 8:  bridge
+        case 4:  OnboardingWhoItsForStep { advance() }
+        case 5:  personaStep
+        case 6:  nameStep
+        case 7:  frequencyStep
+        case 8:  timeStep
+        case 9:  bombshell
+        case 10: bridge
 
         // ── Act 1: the question bank ─────────────────────────────────────
-        case 9:  blockersStep
-        case 10: blockersReflection
-        case 11: topicsStep
-        case 12: platformStep
-        case 13: languageStep
-        case 14: goalStep
-        case 15: finalReflection
+        case 11: blockersStep
+        case 12: blockersReflection
+        case 13: topicsStep
+        case 14: platformStep
+        case 15: languageStep
+        case 16: goalStep
+        case 17: finalReflection
 
         // ── Act 2: the climax ────────────────────────────────────────────
-        case 16: climaxIntro
-        case 17: OnboardingDemoStep(model: model) { advance() }
-        case 18: celebration
+        case 18: climaxIntro
+        case 19: OnboardingDemoStep(model: model) { advance() }
+        case 20: celebration
 
         // ── Act 3: the conclusion ────────────────────────────────────────
-        case 19: OnboardingLoadingStep(name: model.firstName) { advance() }
-        case 20: personalSummary
-        case 21: OnboardingDailyLifeStep(name: model.firstName) { advance() }
-        case 22: OnboardingAdvantagesStep { advance() }
-        case 23: OnboardingFeatureShowcaseStep { advance() }
-        case 24: commitmentStep
-        case 25: commitmentAffirmation
-        case 26: notificationsStep
+        case 21: OnboardingLoadingStep(name: model.firstName) { advance() }
+        case 22: personalSummary
+        case 23: OnboardingDailyLifeStep(model: model) { advance() }
+        case 24: OnboardingAdvantagesStep { advance() }
+        case 25: OnboardingFeatureShowcaseStep { advance() }
+        case 26: commitmentStep
+        case 27: commitmentAffirmation
+        case 28: notificationsStep
         default: finalSnapshot
         }
     }
@@ -188,6 +190,28 @@ struct OnboardingView: View {
         }
     }
 
+    /// One question, asked once, that changes the wording of everything after
+    /// it. A shop owner and someone who finds typing painful are not moved by
+    /// the same sentence.
+    private var personaStep: some View {
+        QuestionScreen(
+            emoji: "👋",
+            title: "Which one sounds most like you?",
+            subtitle: "So the rest of this is about your situation, not somebody else's.",
+            canContinue: model.persona != nil,
+            onContinue: advance
+        ) {
+            VStack(spacing: 10) {
+                ForEach(OnboardingPersona.allCases) { option in
+                    AnswerRow(emoji: option.emoji, title: option.rawValue,
+                              isSelected: model.persona == option) {
+                        model.persona = option
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: - Screen 4 · Name
 
     private var nameStep: some View {
@@ -247,11 +271,12 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 22) {
                 Spacer()
                 Text("🌤️").font(.system(size: 58))
-                Text("It doesn't have\nto be that way,\n\(model.firstName).")
+                Text("It doesn't have\nto be that way.")
                     .font(AppFont.display(33))
                     .foregroundStyle(AppColor.ink)
                     .lineSpacing(4)
-                Text("Give us thirty seconds of talking and you'll have a caption. Let's set yours up.")
+                Text(model.persona?.bridgeLine(name: model.firstName)
+                     ?? "Give us thirty seconds of talking and you'll have a caption, \(model.firstName).")
                     .font(AppFont.body(17))
                     .foregroundStyle(AppColor.inkSoft)
                     .lineSpacing(3)
