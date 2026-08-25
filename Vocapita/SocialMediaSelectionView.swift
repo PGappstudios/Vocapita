@@ -25,14 +25,24 @@ struct SocialMediaSelectionView: View {
                             section("YOUR USUAL", platforms: [usual])
                         }
 
-                        section("EVERYWHERE ELSE", platforms: others)
+                        // Grouped so email and work chat are findable. The app
+                        // is no longer social-only: the same "talk instead of
+                        // type" motion saves more time on an email than on a
+                        // caption.
+                        ForEach(SocialMediaPlatform.Group.allCases, id: \.self) { group in
+                            let platforms = SocialMediaPlatform.platforms(in: group)
+                                .filter { $0 != appState.primaryPlatform }
+                            if !platforms.isEmpty {
+                                section(group.rawValue, platforms: platforms)
+                            }
+                        }
                     }
                     .padding(.horizontal, Metric.gutter)
                     .padding(.top, 8)
                     .padding(.bottom, 28)
                 }
             }
-            .navigationTitle("Where to?")
+            .navigationTitle("What are we writing?")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -46,10 +56,6 @@ struct SocialMediaSelectionView: View {
                     .environmentObject(appState)
             }
         }
-    }
-
-    private var others: [SocialMediaPlatform] {
-        SocialMediaPlatform.allCases.filter { $0 != appState.primaryPlatform }
     }
 
     private func section(_ title: String, platforms: [SocialMediaPlatform]) -> some View {

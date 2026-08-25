@@ -279,3 +279,80 @@ struct CaptionStyle {
         }
     }
 }
+// MARK: - Output kind
+
+/// What the user actually wants written.
+///
+/// The app started as social-captions-only, but the same "talk instead of type"
+/// motion is worth more for email — where people lose far more time than they
+/// do on an Instagram caption. An email is not a caption with hashtags stripped
+/// out: it needs a subject line, a greeting and a sign-off, so it gets its own
+/// output kind rather than being squeezed through the caption path.
+enum OutputKind: String {
+    case caption   // social posts — hashtags, emoji, platform voice
+    case message   // chat — short, no hashtags, no sign-off
+    case email     // subject line + body
+
+    var needsSubject: Bool { self == .email }
+
+    var noun: String {
+        switch self {
+        case .caption: return "caption"
+        case .message: return "message"
+        case .email:   return "email"
+        }
+    }
+}
+
+extension SocialMediaPlatform {
+    var outputKind: OutputKind {
+        switch self {
+        case .email:
+            return .email
+        case .slack, .microsoftTeams, .iosMessages, .whatsapp:
+            return .message
+        case .facebook, .instagram, .twitter, .threads, .tiktok, .linkedin, .reddit:
+            return .caption
+        }
+    }
+
+    /// Grouping for the picker. Social first, then the places people write to
+    /// actual humans.
+    enum Group: String, CaseIterable {
+        case social = "SOCIAL POSTS"
+        case messages = "MESSAGES"
+        case work = "WORK"
+    }
+
+    var group: Group {
+        switch self {
+        case .facebook, .instagram, .twitter, .threads, .tiktok, .reddit:
+            return .social
+        case .iosMessages, .whatsapp:
+            return .messages
+        case .email, .slack, .microsoftTeams, .linkedin:
+            return .work
+        }
+    }
+
+    static func platforms(in group: Group) -> [SocialMediaPlatform] {
+        allCases.filter { $0.group == group }
+    }
+}
+
+// MARK: - Tones per output kind
+
+extension CaptionTone {
+    /// Tone options that make sense for what's being written. "Hook" is
+    /// meaningless on an email; "Formal" is meaningless on TikTok.
+    static func options(for kind: OutputKind) -> [CaptionTone] {
+        switch kind {
+        case .caption:
+            return [.auto, .funny, .story, .hook, .inspirational, .professional]
+        case .message:
+            return [.auto, .funny, .professional, .story]
+        case .email:
+            return [.auto, .professional, .friendly, .direct, .apologetic]
+        }
+    }
+}

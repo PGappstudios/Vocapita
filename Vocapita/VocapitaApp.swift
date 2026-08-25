@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 import RevenueCat
 
 @main
@@ -30,6 +31,7 @@ struct VocapitaApp: App {
             }
             .environmentObject(appState)
             .preferredColorScheme(appState.currentTheme.colorScheme)
+            .modelContainer(for: SavedCaption.self)
             .animation(.easeInOut(duration: 0.35), value: appState.showingOnboarding)
             // The paywall is a cover over the app, not a replacement for it.
             // v1.0 swapped the whole root view out and force-quit on dismiss, so

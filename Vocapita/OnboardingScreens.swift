@@ -761,3 +761,170 @@ struct OnboardingSnapshotStep: View {
         }
     }
 }
+
+// MARK: - Screen 4 · What it writes
+
+/// The app is no longer captions-only. This screen says so early, because
+/// someone who only ever writes work email would otherwise bounce off an
+/// onboarding that talks purely about Instagram.
+struct OnboardingWhatItWritesStep: View {
+    let onContinue: () -> Void
+
+    @State private var shown = 0
+
+    private let kinds: [(String, String, String, [SocialMediaPlatform])] = [
+        ("Social captions", "Hashtags, emoji and the right voice for each app.", "sparkles",
+         [.instagram, .tiktok, .facebook, .twitter, .threads, .reddit]),
+        ("Messages", "Short, human, no corporate stiffness.", "bubble.left.and.bubble.right.fill",
+         [.whatsapp, .iosMessages]),
+        ("Emails", "Subject line written for you, body ready to send.", "envelope.fill",
+         [.email, .linkedin, .slack, .microsoftTeams])
+    ]
+
+    var body: some View {
+        StoryScreen(cta: "Nice", action: onContinue) {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Not just captions.")
+                        .font(AppFont.display(31))
+                        .foregroundStyle(AppColor.ink)
+                        .padding(.top, 14)
+
+                    Text("Talk once. We'll write it for wherever it's going — 12 places in all.")
+                        .font(AppFont.body(16))
+                        .foregroundStyle(AppColor.inkSoft)
+                        .lineSpacing(3)
+
+                    ForEach(Array(kinds.enumerated()), id: \.offset) { index, kind in
+                        kindCard(icon: kind.2, title: kind.0, detail: kind.1, platforms: kind.3)
+                            .opacity(index < shown ? 1 : 0)
+                            .offset(y: index < shown ? 0 : 16)
+                            .animation(.spring(response: 0.5, dampingFraction: 0.8), value: shown)
+                    }
+                }
+                .padding(.top, 4)
+                .padding(.bottom, 16)
+            }
+        }
+        .onAppear {
+            for index in 1...kinds.count {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * 0.28) {
+                    shown = index
+                    HapticManager.shared.lightImpact()
+                }
+            }
+        }
+    }
+
+    private func kindCard(icon: String, title: String, detail: String,
+                          platforms: [SocialMediaPlatform]) -> some View {
+        Card(padding: 16) {
+            VStack(alignment: .leading, spacing: 11) {
+                HStack(spacing: 11) {
+                    Image(systemName: icon)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 34, height: 34)
+                        .background(AppColor.heroGradient, in: RoundedRectangle(cornerRadius: 10))
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .font(AppFont.headline(16))
+                            .foregroundStyle(AppColor.ink)
+                        Text(detail)
+                            .font(AppFont.body(13))
+                            .foregroundStyle(AppColor.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                HStack(spacing: 7) {
+                    ForEach(platforms) { platform in
+                        SocialMediaIconView(platform: platform, size: 25)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Screen 21 · Everything you get
+
+/// The value stack, placed just before the commitment and paywall. Each line is
+/// a feature that actually ships — nothing aspirational.
+struct OnboardingFeatureShowcaseStep: View {
+    let onContinue: () -> Void
+
+    @State private var shown = 0
+
+    private let features: [(String, String, String)] = [
+        ("globe",                "Speak any language",   "99+ languages, detected automatically."),
+        ("square.grid.2x2.fill", "12 destinations",      "Instagram, TikTok, X, LinkedIn, email and more."),
+        ("slider.horizontal.3",  "Pick the tone",        "Funny, professional, story, hook — your call."),
+        ("pencil",               "Edit anything",        "Change a word before you send it. Right there."),
+        ("arrow.clockwise",      "Don't like it?",       "One tap writes you a completely different one."),
+        ("square.stack.fill",    "Everything's saved",   "Every caption kept, favourites pinned."),
+        ("square.and.arrow.up",  "Copy, share or jump",  "Opens straight into the app you're posting to."),
+        ("moon.stars.fill",      "Light and dark",       "Looks right whenever you're using it."),
+        ("lock.fill",            "No account needed",    "No sign-up, no recordings kept.")
+    ]
+
+    var body: some View {
+        StoryScreen(cta: "Got it", action: onContinue) {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Here's everything\nyou get.")
+                        .font(AppFont.display(30))
+                        .foregroundStyle(AppColor.ink)
+                        .lineSpacing(3)
+                        .padding(.top, 12)
+
+                    VStack(spacing: 9) {
+                        ForEach(Array(features.enumerated()), id: \.offset) { index, feature in
+                            featureRow(icon: feature.0, title: feature.1, detail: feature.2)
+                                .opacity(index < shown ? 1 : 0)
+                                .offset(x: index < shown ? 0 : -14)
+                                .animation(.spring(response: 0.42, dampingFraction: 0.85), value: shown)
+                        }
+                    }
+                }
+                .padding(.bottom, 16)
+            }
+        }
+        .onAppear {
+            for index in 1...features.count {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * 0.16) {
+                    shown = index
+                }
+            }
+        }
+    }
+
+    private func featureRow(icon: String, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: 13) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(AppColor.coral)
+                .frame(width: 32, height: 32)
+                .background(AppColor.coral.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(AppFont.headline(15))
+                    .foregroundStyle(AppColor.ink)
+                Text(detail)
+                    .font(AppFont.body(13))
+                    .foregroundStyle(AppColor.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(AppColor.hairline, lineWidth: 1))
+    }
+}

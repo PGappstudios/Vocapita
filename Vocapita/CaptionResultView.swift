@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 /// The payoff screen.
 ///
@@ -12,8 +13,11 @@ struct CaptionResultView: View {
 
     @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
 
-    @State private var generatedCaption = ""
+    @State private var result: GeneratedText?
+    @State private var subject = ""
+    @State private var body_ = ""
     @State private var isGenerating = false
     @State private var errorMessage: String?
     @State private var selectedTone: CaptionTone = .auto
@@ -40,7 +44,7 @@ struct CaptionResultView: View {
                         captionEditor
                     }
 
-                    if !generatedCaption.isEmpty && !isGenerating {
+                    if hasResult && !isGenerating {
                         actionButtons
                     }
                 }
@@ -61,9 +65,9 @@ struct CaptionResultView: View {
                     }
                 }
             }
-            .task { if generatedCaption.isEmpty { generate() } }
+            .task { if result == nil { generate() } }
             .sheet(isPresented: $showingShareSheet) {
-                ShareSheet(items: [generatedCaption])
+                ShareSheet(items: [outputForCopying])
             }
         }
     }
@@ -73,7 +77,7 @@ struct CaptionResultView: View {
     private var toneStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(CaptionTone.allCases) { tone in
+                ForEach(CaptionTone.options(for: platform.outputKind)) { tone in
                     ChoiceChip(title: tone.displayName, icon: tone.iconName,
                                isSelected: selectedTone == tone) {
                         guard selectedTone != tone else { return }
@@ -94,7 +98,7 @@ struct CaptionResultView: View {
         VStack(spacing: 18) {
             Spacer()
             WritingIndicator()
-            Text("Writing your caption…")
+            Text("Writing your \(platform.outputKind.noun)…")
                 .font(AppFont.headline(17))
                 .foregroundStyle(AppColor.ink)
             Text("Matching \(platform.displayName)'s style")
@@ -125,6 +129,24 @@ struct CaptionResultView: View {
     private var captionEditor: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
+                // Email gets its own subject line. Burying a subject inside the
+                // body would just make the user cut and paste it back out.
+                if platform.outputKind.needsSubject {
+                    Text("SUBJECT")
+                        .font(AppFont.caption(11))
+                        .foregroundStyle(AppColor.inkFaint)
+                        .tracking(0.8)
+
+                    TextField("Subject", text: $subject)
+                        .font(AppFont.headline(16))
+                        .foregroundStyle(AppColor.ink)
+                        .padding(14)
+                        .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14)
+                            .stroke(AppColor.hairline, lineWidth: 1))
+                        .padding(.bottom, 4)
+                }
+
                 HStack {
                     Text("Tap to edit")
                         .font(AppFont.caption(12))
@@ -132,13 +154,13 @@ struct CaptionResultView: View {
 
                     Spacer()
 
-                    Text("\(generatedCaption.count)/\(platform.characterLimit)")
+                    Text("\(body_.count)/\(platform.characterLimit)")
                         .font(AppFont.caption(12))
                         .foregroundStyle(isOverLimit ? AppColor.coral : AppColor.inkFaint)
                 }
 
                 // Editable in place — no separate "edit mode" to discover.
-                TextEditor(text: $generatedCaption)
+                TextEditor(text: $body_)
                     .font(AppFont.body(17))
                     .foregroundStyle(AppColor.ink)
                     .scrollContentBackground(.hidden)
@@ -169,7 +191,16 @@ struct CaptionResultView: View {
         }
     }
 
-    private var isOverLimit: Bool { generatedCaption.count > platform.characterLimit }
+    private var isOverLimit: Bool { body_.count > platform.characterLimit }
+
+    private var hasResult: Bool { result != nil }
+
+    /// Email copies as subject + body together, so one paste fills the whole draft.
+    private var outputForCopying: String {
+        platform.outputKind.needsSubject && !subject.isEmpty
+            ? "Subject: \(subject)\n\n\(body_)"
+            : body_
+    }
 
     // MARK: - Actions
 
@@ -196,7 +227,7 @@ struct CaptionResultView: View {
 
         Task {
             do {
-                let caption = try await chatGPTService.generateCaption(
+                let generated = try await chatGPTService.generate(
                     from: transcribedText,
                     for: platform,
                     tone: selectedTone,
@@ -204,7 +235,9 @@ struct CaptionResultView: View {
                 )
 
                 await MainActor.run {
-                    self.generatedCaption = caption
+                    self.result = generated
+                    self.subject = generated.subject ?? ""
+                    self.body_ = generated.body
                     self.isGenerating = false
 
                     // Consume a free credit only on success, so a network error
@@ -212,6 +245,11 @@ struct CaptionResultView: View {
                     appState.consumeFreeGeneration()
                     appState.recordSuccessfulGeneration()
                     HapticManager.shared.success()
+
+                    context.insert(SavedCaption(text: generated.combined,
+                                                transcript: transcribedText,
+                                                platform: platform,
+                                                tone: selectedTone))
                 }
             } catch {
                 await MainActor.run {
@@ -223,7 +261,7 @@ struct CaptionResultView: View {
     }
 
     private func copyAndOpen() {
-        UIPasteboard.general.string = generatedCaption
+        UIPasteboard.general.string = outputForCopying
         HapticManager.shared.success()
 
         withAnimation(.spring(response: 0.3)) { didCopy = true }

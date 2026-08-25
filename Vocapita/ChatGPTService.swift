@@ -52,10 +52,10 @@ final class ChatGPTService {
 
     // MARK: - Caption generation
 
-    func generateCaption(from text: String,
-                         for platform: SocialMediaPlatform,
-                         tone: CaptionTone = .auto,
-                         topics: [String] = []) async throws -> String {
+    func generate(from text: String,
+                  for platform: SocialMediaPlatform,
+                  tone: CaptionTone = .auto,
+                  topics: [String] = []) async throws -> GeneratedText {
         guard Config.isProxyConfigured else { throw ChatGPTError.proxyNotConfigured }
 
         let url = URL(string: Config.proxyBaseURL + Config.captionEndpoint)!
@@ -64,13 +64,19 @@ final class ChatGPTService {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(Config.deviceID, forHTTPHeaderField: "X-Device-ID")
         request.httpBody = try JSONEncoder().encode(
-            CaptionRequest(text: text, platform: platform.rawValue,
-                           tone: tone.rawValue, topics: topics)
+            CaptionRequest(text: text,
+                           platform: platform.rawValue,
+                           kind: platform.outputKind.rawValue,
+                           tone: tone.rawValue,
+                           topics: topics)
         )
 
         let data = try await perform(request)
         let decoded = try decode(CaptionResponse.self, from: data)
-        return decoded.caption.strippingWrappingQuotes()
+        return GeneratedText(
+            subject: decoded.subject?.strippingWrappingQuotes(),
+            body: decoded.caption.strippingWrappingQuotes()
+        )
     }
 
     // MARK: - Shared plumbing
@@ -116,6 +122,7 @@ final class ChatGPTService {
 /// User-facing caption tone. `.auto` lets the model pick based on the platform.
 enum CaptionTone: String, CaseIterable, Identifiable {
     case auto, funny, professional, story, hook, inspirational
+    case friendly, direct, apologetic
 
     var id: String { rawValue }
 
@@ -127,6 +134,9 @@ enum CaptionTone: String, CaseIterable, Identifiable {
         case .story: return "Story"
         case .hook: return "Hook"
         case .inspirational: return "Inspirational"
+        case .friendly: return "Friendly"
+        case .direct: return "Short & direct"
+        case .apologetic: return "Apologetic"
         }
     }
 
@@ -138,6 +148,9 @@ enum CaptionTone: String, CaseIterable, Identifiable {
         case .story: return "book"
         case .hook: return "bolt"
         case .inspirational: return "sparkles"
+        case .friendly: return "hand.wave"
+        case .direct: return "arrow.right.to.line"
+        case .apologetic: return "heart.text.square"
         }
     }
 }
@@ -147,12 +160,27 @@ enum CaptionTone: String, CaseIterable, Identifiable {
 private struct CaptionRequest: Encodable {
     let text: String
     let platform: String
+    let kind: String
     let tone: String
     let topics: [String]
 }
 
 private struct CaptionResponse: Decodable {
     let caption: String
+    /// Only present when kind == "email".
+    let subject: String?
+}
+
+/// What came back. `subject` is nil for everything except email.
+struct GeneratedText {
+    let subject: String?
+    let body: String
+
+    /// Subject and body together, for copying an email in one go.
+    var combined: String {
+        guard let subject, !subject.isEmpty else { return body }
+        return "Subject: \(subject)\n\n\(body)"
+    }
 }
 
 private struct TranscriptionResponse: Decodable {

@@ -13,7 +13,7 @@ struct OnboardingView: View {
     @EnvironmentObject var appState: AppState
     @StateObject private var model = OnboardingModel()
 
-    private let lastStep = 22
+    private let lastStep = 24
 
     var body: some View {
         ZStack {
@@ -71,31 +71,33 @@ struct OnboardingView: View {
         case 0:  welcome
         case 1:  problem
         case 2:  solution
-        case 3:  nameStep
-        case 4:  frequencyStep
-        case 5:  timeStep
-        case 6:  bombshell
-        case 7:  bridge
+        case 3:  OnboardingWhatItWritesStep { advance() }
+        case 4:  nameStep
+        case 5:  frequencyStep
+        case 6:  timeStep
+        case 7:  bombshell
+        case 8:  bridge
 
         // ── Act 1: the question bank ─────────────────────────────────────
-        case 8:  blockersStep
-        case 9:  blockersReflection
-        case 10: topicsStep
-        case 11: platformStep
-        case 12: goalStep
-        case 13: finalReflection
+        case 9:  blockersStep
+        case 10: blockersReflection
+        case 11: topicsStep
+        case 12: platformStep
+        case 13: goalStep
+        case 14: finalReflection
 
         // ── Act 2: the climax ────────────────────────────────────────────
-        case 14: climaxIntro
-        case 15: OnboardingDemoStep(model: model) { advance() }
-        case 16: celebration
+        case 15: climaxIntro
+        case 16: OnboardingDemoStep(model: model) { advance() }
+        case 17: celebration
 
         // ── Act 3: the conclusion ────────────────────────────────────────
-        case 17: OnboardingLoadingStep(name: model.firstName) { advance() }
-        case 18: personalSummary
-        case 19: commitmentStep
-        case 20: commitmentAffirmation
-        case 21: notificationsStep
+        case 18: OnboardingLoadingStep(name: model.firstName) { advance() }
+        case 19: personalSummary
+        case 20: OnboardingFeatureShowcaseStep { advance() }
+        case 21: commitmentStep
+        case 22: commitmentAffirmation
+        case 23: notificationsStep
         default: finalSnapshot
         }
     }
@@ -166,7 +168,7 @@ struct OnboardingView: View {
                     .font(AppFont.display(34))
                     .foregroundStyle(AppColor.ink)
                     .lineSpacing(4)
-                Text("Talk for ten seconds like you'd tell a friend. We turn it into a caption that fits wherever you're posting — hashtags and all.")
+                Text("Talk for ten seconds like you'd tell a friend. We turn it into something ready to send — a caption, a message, or a whole email.")
                     .font(AppFont.body(17))
                     .foregroundStyle(AppColor.inkSoft)
                     .lineSpacing(3)
