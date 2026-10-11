@@ -2,9 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- canOpenURL returns false for any scheme not listed here, so without
-	     this every "Copy & Open <app>" silently fell through to opening the
-	     website in Safari instead of the app. -->
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>fb</string>
@@ -22,9 +19,5 @@
 		<string>tg</string>
 		<string>discord</string>
 	</array>
-	<!-- Standard HTTPS only. Without this App Store Connect asks on every
-	     single upload. -->
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
 </dict>
 </plist>

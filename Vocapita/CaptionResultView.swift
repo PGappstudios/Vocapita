@@ -189,7 +189,10 @@ struct CaptionResultView: View {
                         .foregroundStyle(AppColor.inkFaint)
                         .tracking(0.8)
 
-                    TextField(titleLabel.capitalized, text: $subject)
+                    // Vertical axis so a long title or subject wraps instead of
+                    // being cut off with an ellipsis.
+                    TextField(titleLabel.capitalized, text: $subject, axis: .vertical)
+                        .lineLimit(1...4)
                         .font(AppFont.headline(16))
                         .foregroundStyle(AppColor.ink)
                         .padding(14)
