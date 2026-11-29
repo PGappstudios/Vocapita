@@ -1,5 +1,4 @@
 import SwiftUI
-import UserNotifications
 
 // MARK: - Shared scaffolds
 
@@ -654,69 +653,6 @@ struct OnboardingSummaryStep: View {
     }
 }
 
-// MARK: - Screen 22 · Notifications
-
-/// Framed rather than dumped. A bare system prompt gets declined; explaining
-/// what the notification is for first does not.
-struct OnboardingNotificationsStep: View {
-    let onContinue: () -> Void
-    @State private var appeared = false
-
-    var body: some View {
-        StoryScreen(cta: "Turn on reminders", action: request) {
-            VStack(alignment: .leading, spacing: 20) {
-                Spacer()
-
-                Text("🔔").font(.system(size: 54))
-
-                Text("One nudge a day.\nThat's it.")
-                    .font(AppFont.display(32))
-                    .foregroundStyle(AppColor.ink)
-                    .lineSpacing(4)
-
-                VStack(alignment: .leading, spacing: 12) {
-                    bullet("A reminder when it's your usual posting time")
-                    bullet("A heads-up before any trial ends — never a surprise charge")
-                }
-
-                Text("No spam. Turn it off any time in Settings.")
-                    .font(AppFont.caption(13))
-                    .foregroundStyle(AppColor.inkFaint)
-
-                Spacer()
-
-                Button("Not now") { onContinue() }
-                    .font(AppFont.label(15))
-                    .foregroundStyle(AppColor.inkSoft)
-                    .frame(maxWidth: .infinity)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .opacity(appeared ? 1 : 0)
-            .animation(.easeIn(duration: 0.6), value: appeared)
-        }
-        .onAppear { appeared = true }
-    }
-
-    private func bullet(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 15))
-                .foregroundStyle(AppColor.mint)
-            Text(text)
-                .font(AppFont.body(16))
-                .foregroundStyle(AppColor.ink)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func request() {
-        UNUserNotificationCenter.current()
-            .requestAuthorization(options: [.alert, .badge, .sound]) { _, _ in
-                DispatchQueue.main.async { onContinue() }
-            }
-    }
-}
-
 // MARK: - Screen 23 · Final snapshot
 
 /// The last thing before the paywall is about them, not about us.
@@ -861,7 +797,7 @@ struct OnboardingFeatureShowcaseStep: View {
     @State private var shown = 0
 
     private let features: [(String, String, String)] = [
-        ("globe",                "Speak any language",   "99+ languages, detected automatically."),
+        ("globe",                "Speak your language",  "Dozens of languages, detected automatically."),
         ("square.grid.2x2.fill", "\(SocialMediaPlatform.allCases.count) destinations",
          "Instagram, TikTok, X, LinkedIn, YouTube, email and more."),
         ("slider.horizontal.3",  "Pick the tone",        "Funny, professional, story, hook — your call."),
@@ -870,7 +806,7 @@ struct OnboardingFeatureShowcaseStep: View {
         ("square.stack.fill",    "Everything's saved",   "Every caption kept, favourites pinned."),
         ("square.and.arrow.up",  "Copy, share or jump",  "Opens straight into the app you're posting to."),
         ("moon.stars.fill",      "Light and dark",       "Looks right whenever you're using it."),
-        ("lock.fill",            "No account needed",    "No sign-up, no recordings kept.")
+        ("lock.fill",            "No account needed",    "No sign-up. We don't keep your audio.")
     ]
 
     var body: some View {

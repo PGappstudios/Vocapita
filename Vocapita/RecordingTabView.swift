@@ -9,6 +9,8 @@ struct RecordingTabView: View {
     @State private var timer: Timer?
     @State private var showingPlatformPicker = false
     @State private var levels: [CGFloat] = []
+    @State private var showingVoiceConsent = false
+    @AppStorage(VoiceConsentView.storageKey) private var hasVoiceConsent = false
 
     var body: some View {
         NavigationStack {
@@ -47,6 +49,15 @@ struct RecordingTabView: View {
                 }
                 .padding(.horizontal, Metric.gutter)
                 .padding(.bottom, 12)
+                .sheet(isPresented: $showingVoiceConsent) {
+                    VoiceConsentView(
+                        onAgree: {
+                            hasVoiceConsent = true
+                            showingVoiceConsent = false
+                        },
+                        onDecline: { showingVoiceConsent = false }
+                    )
+                }
             }
             .navigationTitle("")
             .toolbar {
@@ -247,6 +258,12 @@ struct RecordingTabView: View {
         // ("try again tomorrow") which sold nothing and just lost the user.
         guard appState.canGenerate() else {
             appState.presentPaywall(trigger: .outOfCredits)
+            return
+        }
+
+        // Nothing is recorded or sent until the user has agreed (Apple 5.1.2(i)).
+        guard hasVoiceConsent else {
+            showingVoiceConsent = true
             return
         }
 

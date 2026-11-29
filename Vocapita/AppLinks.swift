@@ -10,7 +10,7 @@ enum AppLinks {
     /// Apple's standard EULA, which is what this app subscribes under.
     static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 
-    static let privacy = URL(string: "https://www.termsfeed.com/live/72a5672e-91a5-4e3d-8e4a-d51c299a2074")!
+    static let privacy = URL(string: "https://docs.google.com/document/d/1h780c_kScYPwOH1j2Z2GpD-VRoN7o-ZAmUGniCr-LhY/preview")!
 
     /// Where Apple sends people to cancel. Handing them this directly is worth
     /// more than a support email — a subscriber who cannot find the cancel

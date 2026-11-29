@@ -14,7 +14,7 @@ struct OnboardingView: View {
     @StateObject private var model = OnboardingModel()
     @State private var showingLanguagePicker = false
 
-    private let lastStep = 29
+    private let lastStep = 28
 
     var body: some View {
         ZStack {
@@ -106,7 +106,6 @@ struct OnboardingView: View {
         case 25: OnboardingFeatureShowcaseStep { advance() }
         case 26: commitmentStep
         case 27: commitmentAffirmation
-        case 28: notificationsStep
         default: finalSnapshot
         }
     }
@@ -529,10 +528,6 @@ struct OnboardingView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-    }
-
-    private var notificationsStep: some View {
-        OnboardingNotificationsStep(onContinue: advance)
     }
 
     private var finalSnapshot: some View {

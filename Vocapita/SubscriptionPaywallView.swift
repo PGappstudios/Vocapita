@@ -212,13 +212,9 @@ struct SubscriptionPaywallView: View {
                         title: "Today",
                         detail: "Full access to everything. You are not charged.",
                         isLast: false)
-            timelineRow(icon: "bell.fill",
-                        title: "Day 2",
-                        detail: "We remind you the trial is about to end.",
-                        isLast: false)
             timelineRow(icon: "checkmark.circle.fill",
-                        title: "Day 3",
-                        detail: "Your subscription starts. Cancel any time before then.",
+                        title: "After \(selected?.product.freeTrialDays ?? 0) days",
+                        detail: "Your subscription starts, unless you cancel at least 24 hours before.",
                         isLast: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -262,10 +258,10 @@ struct SubscriptionPaywallView: View {
 
     private var features: some View {
         VStack(alignment: .leading, spacing: 16) {
-            featureRow("infinity", "Post as often as you want", "No caps, no counting what's left.")
+            featureRow("infinity", "Post as often as you want", "No counting what's left.")
             featureRow("envelope.fill", "Emails and messages too", "Not just captions — the whole daily pile.")
             featureRow("slider.horizontal.3", "Sounds like you", "Pick the tone, edit any word before it goes.")
-            featureRow("globe", "Any language you speak", "Talk in yours, post in yours.")
+            featureRow("globe", "Speak your language", "Talk in yours, post in yours.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -370,7 +366,7 @@ struct SubscriptionPaywallView: View {
 
     private var ctaTitle: String {
         guard let selected else { return "Continue" }
-        return selected.hasFreeTrial ? "Start 3-Day Free Trial" : "Continue"
+        return selected.hasFreeTrial ? "Start \(selected.product.freeTrialDays)-Day Free Trial" : "Continue"
     }
 
     /// Required by App Store Review guideline 3.1.2 — price, duration and
@@ -380,7 +376,7 @@ struct SubscriptionPaywallView: View {
         let price = selected.product.localizedPriceString
         let period = selected.periodDescription
         if selected.hasFreeTrial {
-            return "3 days free, then \(price)/\(period). Auto-renews until cancelled. Cancel anytime in Settings."
+            return "\(selected.product.freeTrialDays) days free, then \(price)/\(period). Auto-renews until cancelled. Cancel anytime in Settings."
         }
         return "\(price)/\(period). Auto-renews until cancelled. Cancel anytime in Settings."
     }
@@ -594,6 +590,19 @@ extension StoreProduct {
         introductoryDiscount?.paymentMode == .freeTrial
     }
 
+    /// Read from the store, never typed: the plans have different trials
+    /// (yearly 1 week, weekly 3 days).
+    var freeTrialDays: Int {
+        guard let period = introductoryDiscount?.subscriptionPeriod else { return 0 }
+        switch period.unit {
+        case .day:   return period.value
+        case .week:  return period.value * 7
+        case .month: return period.value * 30
+        case .year:  return period.value * 365
+        @unknown default: return 0
+        }
+    }
+
     var periodDescription: String {
         guard let period = subscriptionPeriod else { return "period" }
         switch period.unit {
@@ -615,7 +624,7 @@ extension StoreProduct {
     }
 
     var priceSubtitle: String {
-        if hasFreeTrial { return "3 days free, then \(localizedPriceString)" }
+        if hasFreeTrial { return "\(freeTrialDays) days free, then \(localizedPriceString)" }
         return "Billed \(periodDescription)ly"
     }
 

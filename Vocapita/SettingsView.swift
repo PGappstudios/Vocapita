@@ -70,7 +70,7 @@ struct SettingsView: View {
                     Text("Go unlimited")
                         .font(AppFont.headline(17))
                         .foregroundStyle(.white)
-                    Text("\(appState.remainingFreeGenerations) free left · 3 days free to try")
+                    Text("\(appState.remainingFreeGenerations) free left · Free trial available")
                         .font(AppFont.body(13))
                         .foregroundStyle(.white.opacity(0.85))
                 }
@@ -383,9 +383,11 @@ struct TermsAndPoliciesView: View {
                     .font(AppFont.headline(16))
                     .foregroundStyle(AppColor.ink)
 
-                bullet("Your recording is sent to our server, turned into text, and deleted. We don't keep the audio.")
-                bullet("Your captions are stored on this phone only. Deleting the app deletes them.")
-                bullet("We don't need an account, and we don't sell anything to anyone.")
+                bullet("Your recording goes through our server to OpenAI, an outside AI service, which turns it into text. We don't keep the audio.")
+                bullet("That text and your choices, like tone and topics, go to OpenAI the same way to write and translate your results.")
+                bullet("Your saved captions stay on this phone, not on our server. Deleting the app deletes them.")
+                bullet("A random ID for this install limits requests, and RevenueCat handles your subscription.")
+                bullet("We don't need an account, and we don't sell your data.")
             }
         }
     }
