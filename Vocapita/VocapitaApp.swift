@@ -24,6 +24,17 @@ struct VocapitaApp: App {
                 if appState.showingOnboarding {
                     OnboardingView()
                         .transition(.opacity)
+                } else if !appState.subscriptionChecked {
+                    // First entitlement check still in flight.
+                    AppColor.background.ignoresSafeArea()
+                } else if !appState.isSubscriber {
+                    // Hard paywall: no free use after onboarding.
+                    SubscriptionPaywallView(
+                        onSubscribe: { appState.completeSubscription(customerInfo: $0) },
+                        onDismiss: {},
+                        isHardPaywall: true
+                    )
+                    .transition(.opacity)
                 } else {
                     MainTabView()
                         .transition(.opacity)

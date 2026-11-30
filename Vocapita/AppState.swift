@@ -49,6 +49,9 @@ final class AppState: ObservableObject {
     @Published var showingPaywall: Bool = false
     @Published var paywallTrigger: PaywallTrigger = .outOfCredits
     @Published var isSubscriber: Bool = false
+    /// True once the first entitlement check has answered (or failed), so the
+    /// root never flashes the paywall at a returning subscriber.
+    @Published var subscriptionChecked: Bool = false
     @Published var customerInfo: CustomerInfo?
 
     /// Free generations used, lifetime. NOT per-day.
@@ -86,6 +89,7 @@ final class AppState: ObservableObject {
     private let outputLanguageKey = "outputLanguage"
 
     init() {
+        ReviewGate.markFirstOpen()
         loadUserPreferences()
         hasCompletedOnboarding = UserDefaults.standard.bool(forKey: hasCompletedOnboardingKey)
         showingOnboarding = !hasCompletedOnboarding
@@ -100,11 +104,8 @@ final class AppState: ObservableObject {
         showingOnboarding = false
         UserDefaults.standard.set(true, forKey: hasCompletedOnboardingKey)
 
-        // Show the offer once, as a DISMISSIBLE sheet. The user still gets their
-        // free generations if they close it.
-        if !isSubscriber {
-            presentPaywall(trigger: .afterOnboarding)
-        }
+        // No free use: the root view shows the hard paywall to anyone without
+        // a subscription once onboarding is done (VocapitaApp).
     }
 
     func resetOnboarding() {
@@ -201,7 +202,7 @@ final class AppState: ObservableObject {
     }
 
     func canGenerate() -> Bool {
-        isSubscriber || remainingFreeGenerations > 0
+        isSubscriber
     }
 
     /// Call after a generation actually succeeds — never on failure, so a
@@ -214,13 +215,12 @@ final class AppState: ObservableObject {
 
     // MARK: - Ratings
 
-    /// Ask at the emotional peak — right after the user makes their first
-    /// caption in onboarding — not at the end when their energy has drained.
-    /// v1.0 never asked at all, which is why the listing shows
-    /// "insufficient ratings".
+    /// Studio rule (Guide Apps Master/Reviews/ask-for-review.md): only 10+ days
+    /// after the first open, right after a success, never in onboarding, once
+    /// per version and 90+ days apart.
     func requestReviewNow() {
-        guard !UserDefaults.standard.bool(forKey: hasRequestedReviewKey) else { return }
-        UserDefaults.standard.set(true, forKey: hasRequestedReviewKey)
+        guard ReviewGate.canAsk else { return }
+        ReviewGate.didAsk()
 
         Task {
             try? await Task.sleep(for: .seconds(0.8))
@@ -231,12 +231,11 @@ final class AppState: ObservableObject {
         }
     }
 
-    /// Fallback for users who skipped onboarding: ask after their 2nd real
-    /// caption instead. Guarded by the same flag, so nobody is asked twice.
+    /// A caption was just made: the happy moment the review rule asks for.
     func recordSuccessfulGeneration() {
         let count = UserDefaults.standard.integer(forKey: successfulGenerationsKey) + 1
         UserDefaults.standard.set(count, forKey: successfulGenerationsKey)
-        if count >= 2 { requestReviewNow() }
+        requestReviewNow()
     }
 
     // MARK: - Subscription
@@ -244,6 +243,7 @@ final class AppState: ObservableObject {
     private func checkSubscriptionStatus() {
         Task {
             let info = try? await Purchases.shared.customerInfo()
+            defer { self.subscriptionChecked = true }
             guard let info else { return }
             self.customerInfo = info
             self.isSubscriber = !info.entitlements.active.isEmpty
@@ -257,8 +257,7 @@ final class AppState: ObservableObject {
                     UserDefaults.standard.set(true, forKey: self.hasCompletedOnboardingKey)
                 }
             }
-            // Non-subscribers: do NOT force a paywall here. It is shown only when
-            // they run out of credits or ask for it.
+            // Non-subscribers meet the hard paywall at the root (VocapitaApp).
         }
     }
 
@@ -325,5 +324,34 @@ extension AppState {
             ]),
             startPoint: .topLeading, endPoint: .bottomTrailing
         )
+    }
+}
+
+
+/// Review timing per Guide Apps Master/Reviews/ask-for-review.md.
+enum ReviewGate {
+    private static let d = UserDefaults.standard
+    private static let firstOpenKey = "review.firstOpen"
+    private static let lastAskKey = "review.lastAsk"
+    private static let lastVersionKey = "review.lastVersion"
+
+    static func markFirstOpen() {
+        if d.object(forKey: firstOpenKey) == nil { d.set(Date(), forKey: firstOpenKey) }
+    }
+
+    static var canAsk: Bool {
+        guard let first = d.object(forKey: firstOpenKey) as? Date else { return false }
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let days = Calendar.current.dateComponents([.day], from: first, to: .now).day ?? 0
+        if days < 10 { return false }
+        if d.string(forKey: lastVersionKey) == version { return false }
+        if let last = d.object(forKey: lastAskKey) as? Date,
+           Date().timeIntervalSince(last) < 90 * 86_400 { return false }
+        return true
+    }
+
+    static func didAsk() {
+        d.set(Date(), forKey: lastAskKey)
+        d.set(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, forKey: lastVersionKey)
     }
 }

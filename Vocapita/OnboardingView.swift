@@ -479,12 +479,10 @@ struct OnboardingView: View {
         }
     }
 
-    /// The emotional peak — and therefore where the review prompt goes.
-    /// Most apps ask at the end, when energy has drained. This asks the moment
-    /// the user has just made something and feels good about it.
+    /// The emotional peak of onboarding. No review prompt here: the studio
+    /// rule never asks during onboarding.
     private var celebration: some View {
         OnboardingCelebrationStep(name: model.firstName) {
-            appState.requestReviewNow()
             advance()
         }
     }

@@ -70,7 +70,7 @@ struct SettingsView: View {
                     Text("Go unlimited")
                         .font(AppFont.headline(17))
                         .foregroundStyle(.white)
-                    Text("\(appState.remainingFreeGenerations) free left · Free trial available")
+                    Text("Unlimited captions, messages and emails")
                         .font(AppFont.body(13))
                         .foregroundStyle(.white.opacity(0.85))
                 }

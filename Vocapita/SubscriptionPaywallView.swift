@@ -1,7 +1,7 @@
 import SwiftUI
 import RevenueCat
 
-/// Custom native paywall. Always dismissible.
+/// Custom native paywall. Dismissible as a sheet; not as the root hard paywall.
 ///
 /// Replaces v1.0's `HardPaywallView`, which force-quit the app via `exit(0)` if
 /// the user closed it, and the stock RevenueCat template. Purchases still go
@@ -12,6 +12,7 @@ struct SubscriptionPaywallView: View {
 
     let onSubscribe: (CustomerInfo) -> Void
     let onDismiss: () -> Void
+    var isHardPaywall: Bool = false
 
     @State private var plans: [Plan] = []
     @State private var selected: Plan?
@@ -39,7 +40,7 @@ struct SubscriptionPaywallView: View {
             }
 
             topScrim
-            closeButton
+            if !isHardPaywall { closeButton }
         }
         .task { await loadOffering() }
     }
@@ -404,9 +405,11 @@ struct SubscriptionPaywallView: View {
                 .background(AppColor.heroGradient, in: Capsule())
 
             // Previously an "Exit App" button. Now the user just carries on.
-            Button("Continue for now") { onDismiss() }
-                .font(AppFont.label(15))
-                .foregroundStyle(AppColor.inkSoft)
+            if !isHardPaywall {
+                Button("Continue for now") { onDismiss() }
+                    .font(AppFont.label(15))
+                    .foregroundStyle(AppColor.inkSoft)
+            }
         }
         .padding(32)
     }
@@ -586,9 +589,9 @@ struct Plan: Identifiable {
 // MARK: - StoreProduct helpers
 
 extension StoreProduct {
-    var hasFreeTrial: Bool {
-        introductoryDiscount?.paymentMode == .freeTrial
-    }
+    /// The studio sells no free trials (Pedro, 2026-11-26), so trial copy is
+    /// never shown even if an introductory offer were left on a product.
+    var hasFreeTrial: Bool { false }
 
     /// Read from the store, never typed: the plans have different trials
     /// (yearly 1 week, weekly 3 days).
